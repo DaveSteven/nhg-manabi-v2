@@ -24,3 +24,8 @@
 - 部署时需先执行迁移，再单独授权导入内容。
 - 阅读字号设置（ADR-0034）未应用到会话页。
 - 无管理端界面；下架需改数据库。
+
+## 追加：本地 Docker 重建（同日）
+- `docker compose up -d --build`：api、web 镜像重建，migrate 退出码 0，数据库版本 `0022_dialogues`，两篇样例为 published。
+- `localhost:8080`：`/api/dialogues` 未登录 401，`/api/exams` 200，`/study/dialogue` 打开后跳转登录页。未在该环境登录后走查（登录后的页面此前在 dev server 上验证）。未重跑测试（无代码改动）。
+- 上文「Docker 镜像是旧的」风险已解除。
