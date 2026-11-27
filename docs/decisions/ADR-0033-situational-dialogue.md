@@ -35,7 +35,7 @@
 |---|---|
 | `id`、`category`、`keywords` | 稳定标识、场景分类、关键词 |
 | `title`、`level`、`scene`、`speakers` | 标题、难度、场景说明、角色 |
-| `sections[].turns[]` | 说话人、日语、中文；对话分小节 |
+| `sections[].turns[]` | 说话人、日语、中文；小节仅用于组织内容，页面不显示小节标题 |
 | `vocabulary`、`grammar`、`qa`、`exercises` | 附属学习材料：词汇、句型、问答、中译日 |
 
 注音写成行内标记 `{汉字|平假名}`，存一份，前端按开关渲染 `<ruby>`。

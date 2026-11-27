@@ -73,6 +73,8 @@ describe("会话 page", () => {
     expect(furigana).not.toBeChecked(); // N2-N1 default
     expect(zh).not.toBeChecked();
     expect(panel.querySelector("rt")).toBeNull();
+    // section titles are source organisation only
+    expect(within(panel).queryByText("开始")).not.toBeInTheDocument();
     expect(within(panel).queryByText("今天也请多关照。")).not.toBeInTheDocument();
 
     await userEvent.click(furigana);

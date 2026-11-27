@@ -72,9 +72,7 @@
 .dialogue-page h1 { line-height: 1.7; }
 .dialogue-page ruby { ruby-align: center; }
 
-.dialogue-section { display: grid; gap: var(--space-3); }
-.dialogue-section + .dialogue-section { margin-top: var(--space-6); }
-.dialogue-section h2, .dialogue-block h2 { font-size: var(--text-h5); margin: 0; }
+.dialogue-block h2 { font-size: var(--text-h5); margin: 0; }
 
 .dialogue-turns, .dialogue-list {
   display: grid;

@@ -34,28 +34,22 @@ function Answer({ text, show }: { text: string; show: Show }) {
 
 function Conversation({ data, show }: { data: Dialogue; show: Show }) {
   const speakers = new Map(data.speakers.map((s, i) => [s.key, { ...s, tone: i % 4 }]));
+  // sections only organise the source content; the page reads as one conversation
   return (
-    <>
-      {data.sections.map((section, i) => (
-        <section key={i} className="dialogue-section">
-          <h2>{section.title}</h2>
-          <ol className="dialogue-turns">
-            {section.turns.map((t, j) => {
-              const s = speakers.get(t.speaker);
-              return (
-                <li key={j} className={`card dialogue-turn tone-${s?.tone ?? 0}`}>
-                  <span className="dialogue-speaker" lang="ja">
-                    {s ? <Furigana text={s.name} show={show.furigana} /> : t.speaker}
-                  </span>
-                  <p><Ja text={t.ja} show={show} /></p>
-                  {show.zh ? <p className="dialogue-zh">{t.zh}</p> : null}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      ))}
-    </>
+    <ol className="dialogue-turns">
+      {data.sections.flatMap((section) => section.turns).map((t, i) => {
+        const s = speakers.get(t.speaker);
+        return (
+          <li key={i} className={`card dialogue-turn tone-${s?.tone ?? 0}`}>
+            <span className="dialogue-speaker" lang="ja">
+              {s ? <Furigana text={s.name} show={show.furigana} /> : t.speaker}
+            </span>
+            <p><Ja text={t.ja} show={show} /></p>
+            {show.zh ? <p className="dialogue-zh">{t.zh}</p> : null}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
