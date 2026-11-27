@@ -17,8 +17,8 @@ const summary = (id: string, category: string, title_zh: string) => ({
 const DETAIL = {
   ...summary("w-01", "职场", "早会"),
   speakers: [{ key: "a", name: "{佐々木|ささき}", role: "负责人" }],
-  sections: [{ title: "开始", turns: [
-    { speaker: "a", ja: "{今日|きょう}も<b>よろしく</b>。", zh: "今天也请多关照。" }] }],
+  turns: [
+    { speaker: "a", ja: "{今日|きょう}も<b>よろしく</b>。", zh: "今天也请多关照。" }],
   vocabulary: [{ word: "今日", reading: "きょう", zh: "今天" }],
   grammar: [],
   qa: [],
@@ -73,8 +73,6 @@ describe("会话 page", () => {
     expect(furigana).not.toBeChecked(); // N2-N1 default
     expect(zh).not.toBeChecked();
     expect(panel.querySelector("rt")).toBeNull();
-    // section titles are source organisation only
-    expect(within(panel).queryByText("开始")).not.toBeInTheDocument();
     expect(within(panel).queryByText("今天也请多关照。")).not.toBeInTheDocument();
 
     await userEvent.click(furigana);

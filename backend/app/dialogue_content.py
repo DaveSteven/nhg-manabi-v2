@@ -109,13 +109,13 @@ def validate_dialogue(data: object) -> list[str]:
         c.text(f"{where}.role", s.get("role"))
 
     dialogue = ""
-    for where, section in c.items("sections", root.get("sections")):
-        c.text(f"{where}.title", section.get("title"))
-        for at, turn in c.items(f"{where}.turns", section.get("turns")):
-            if c.text(f"{at}.speaker", turn.get("speaker")) not in speakers:
-                c.errors.append(f"{at}.speaker: 未知说话人 {turn.get('speaker')}")
-            dialogue += plain(c.ja(f"{at}.ja", turn.get("ja")))
-            c.text(f"{at}.zh", turn.get("zh"))
+    if "sections" in root:
+        c.errors.append("sections: 对话不分段，请把所有句子直接放进 turns")
+    for at, turn in c.items("turns", root.get("turns")):
+        if c.text(f"{at}.speaker", turn.get("speaker")) not in speakers:
+            c.errors.append(f"{at}.speaker: 未知说话人 {turn.get('speaker')}")
+        dialogue += plain(c.ja(f"{at}.ja", turn.get("ja")))
+        c.text(f"{at}.zh", turn.get("zh"))
 
     for where, w in c.items("vocabulary", root.get("vocabulary"), required=False):
         word = c.text(f"{where}.word", w.get("word"))
@@ -148,9 +148,7 @@ def build_body(data: dict) -> dict:
     return {
         "scene": pick(data["scene"], "place", "topic"),
         "speakers": [pick(s, "key", "name", "role") for s in data["speakers"]],
-        "sections": [{"title": s["title"],
-                      "turns": [pick(t, "speaker", "ja", "zh") for t in s["turns"]]}
-                     for s in data["sections"]],
+        "turns": [pick(t, "speaker", "ja", "zh") for t in data["turns"]],
         "vocabulary": [pick(w, "word", "reading", "zh")
                        for w in data.get("vocabulary") or []],
         "grammar": [{"pattern": g["pattern"], "meaning": g["meaning"],

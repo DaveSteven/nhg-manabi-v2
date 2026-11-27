@@ -34,10 +34,9 @@ function Answer({ text, show }: { text: string; show: Show }) {
 
 function Conversation({ data, show }: { data: Dialogue; show: Show }) {
   const speakers = new Map(data.speakers.map((s, i) => [s.key, { ...s, tone: i % 4 }]));
-  // sections only organise the source content; the page reads as one conversation
   return (
     <ol className="dialogue-turns">
-      {data.sections.flatMap((section) => section.turns).map((t, i) => {
+      {data.turns.map((t, i) => {
         const s = speakers.get(t.speaker);
         return (
           <li key={i} className={`card dialogue-turn tone-${s?.tone ?? 0}`}>

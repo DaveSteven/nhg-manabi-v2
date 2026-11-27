@@ -21,8 +21,8 @@ def sample(dialogue_id="t-office-01", **extra) -> dict:
         "keywords": ["朝会"], "title": {"ja": "{朝会|あさかい}", "zh": "早会"},
         "level": "N2-N1", "scene": {"place": "办公室", "topic": "进度确认"},
         "speakers": [{"key": "a", "name": "{佐々木|ささき}", "role": "负责人"}],
-        "sections": [{"title": "开始", "turns": [
-            {"speaker": "a", "ja": "{巻|ま}き{取|と}ります。", "zh": "我来接手。"}]}],
+        "turns": [
+            {"speaker": "a", "ja": "{巻|ま}き{取|と}ります。", "zh": "我来接手。"}],
         "vocabulary": [{"word": "巻き取る", "reading": "まきとる", "zh": "接手"}],
         "grammar": [], "qa": [], "exercises": [], **extra,
     }
@@ -51,15 +51,16 @@ def test_valid_sample_passes_including_inflected_vocabulary():
     (lambda d: d.update(id="Bad Id"), "id:"),
     (lambda d: d.update(level="N6"), "level:"),
     (lambda d: d.update(keywords=[]), "keywords:"),
-    (lambda d: d["sections"][0]["turns"][0].update(ja="会議です。"), "漏注音"),
-    (lambda d: d["sections"][0]["turns"][0].update(ja="{です|です}"), "不含汉字"),
-    (lambda d: d["sections"][0]["turns"][0].update(ja="{会|カイ}"), "不是平假名"),
-    (lambda d: d["sections"][0]["turns"][0].update(ja="{会|かい"), "标记不完整"),
-    (lambda d: d["sections"][0]["turns"][0].update(speaker="x"), "未知说话人"),
-    (lambda d: d["sections"][0]["turns"][0].update(zh=""), "turns[1].zh"),
+    (lambda d: d["turns"][0].update(ja="会議です。"), "漏注音"),
+    (lambda d: d["turns"][0].update(ja="{です|です}"), "不含汉字"),
+    (lambda d: d["turns"][0].update(ja="{会|カイ}"), "不是平假名"),
+    (lambda d: d["turns"][0].update(ja="{会|かい"), "标记不完整"),
+    (lambda d: d["turns"][0].update(speaker="x"), "未知说话人"),
+    (lambda d: d["turns"][0].update(zh=""), "turns[1].zh"),
     (lambda d: d["vocabulary"][0].update(word="見積もり"), "没有在对话中出现"),
-    (lambda d: d.update(sections=[]), "sections:"),
-    (lambda d: d.update(sections="x"), "sections:"),
+    (lambda d: d.update(turns=[]), "turns:"),
+    (lambda d: d.update(turns="x"), "turns:"),
+    (lambda d: d.update(sections=[]), "对话不分段"),
     (lambda d: d.update(title=None), "title"),
     (lambda d: d.update(grammar=[{"pattern": "p", "meaning": "m", "examples": []}]),
      "examples"),
@@ -70,7 +71,7 @@ def test_invalid_content_is_reported(mutate, expected):
     assert any(expected in e for e in validate_dialogue(data))
 
 
-@pytest.mark.parametrize("junk", [None, [], "x", {}, {"speakers": [1], "sections": [None]}])
+@pytest.mark.parametrize("junk", [None, [], "x", {}, {"speakers": [1], "turns": [None]}])
 def test_malformed_input_never_crashes(junk):
     assert validate_dialogue(junk)
 
@@ -147,7 +148,7 @@ def test_api_requires_authentication(pg_engine, monkeypatch):
 @requires_db
 def test_api_shows_published_only_without_internal_fields(pg_engine, monkeypatch):
     data = sample(internal_note="secret")
-    data["sections"][0]["turns"][0]["private"] = "secret"
+    data["turns"][0]["private"] = "secret"
     import_dialogues(pg_engine, [data], apply=True, publish=True)
     import_dialogues(pg_engine, [sample("t-draft")], apply=True, publish=False)
     import_dialogues(pg_engine, [sample("t-hidden")], apply=True, publish=True)
@@ -164,7 +165,7 @@ def test_api_shows_published_only_without_internal_fields(pg_engine, monkeypatch
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"id", "category", "level", "title_ja", "title_zh",
-                         "keywords", "scene", "speakers", "sections",
+                         "keywords", "scene", "speakers", "turns",
                          "vocabulary", "grammar", "qa", "exercises"}
     assert "secret" not in r.text
 

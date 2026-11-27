@@ -22,11 +22,8 @@ export const DialogueSchema = z.strictObject({
   ...SummaryShape,
   speakers: z.array(z.strictObject({
     key: z.string(), name: z.string(), role: z.string() })),
-  sections: z.array(z.strictObject({
-    title: z.string(),
-    turns: z.array(z.strictObject({
-      speaker: z.string(), ja: z.string(), zh: z.string() })),
-  })),
+  turns: z.array(z.strictObject({
+    speaker: z.string(), ja: z.string(), zh: z.string() })),
   vocabulary: z.array(z.strictObject({
     word: z.string(), reading: z.string(), zh: z.string() })),
   grammar: z.array(z.strictObject({
