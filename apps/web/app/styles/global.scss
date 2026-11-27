@@ -8,6 +8,7 @@
 @use "topic";
 @use "learning";
 @use "exam";
+@use "dialogue";
 
 /* Global base styles built on 樱与墨 tokens. */
 *,
@@ -304,6 +305,13 @@ button {
   background: var(--color-primary-soft);
   color: var(--color-primary);
   font-weight: 600;
+}
+
+/* Mid widths: six items (ADR-0033) with icons would overlap the brand and the
+   level selector, so the pill goes text-only until there is room. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .topnav-link { padding: 0 var(--space-3); }
+  .topnav-link svg { display: none; }
 }
 
 /* Wide: the wrapper is layout-transparent to the grid and the toggle is hidden. */

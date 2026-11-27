@@ -15,11 +15,12 @@ import ResultsPage from "../routes/study.practice.$sessionId.results";
 beforeEach(() => signInForTest());
 
 describe("TopNav", () => {
-  it("renders the five nav items", () => {
+  it("renders the six nav items", () => {
     renderRoutes([{ path: "study", Component: StudyLayout }], "/study");
     const nav = screen.getByRole("navigation", { name: "主导航" });
     expect(nav).toBeInTheDocument();
-    // two links + two disabled entries
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent))
+      .toEqual(["首页", "专项", "试卷", "扩展", "会话", "学习"]);
     expect(screen.getByText("首页").closest("a")).toHaveAttribute("href", "/study");
     expect(screen.getByText("试卷").closest("a"))
       .toHaveAttribute("href", "/study/exams");

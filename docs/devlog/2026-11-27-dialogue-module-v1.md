@@ -1,0 +1,26 @@
+# 2026-11-27 情景会话第一版实现
+
+## 范围
+按 ADR-0033 实现第一版，只在本地；未推送、未部署、未合并 main。
+
+## 改动
+- 后端：迁移 `0022_dialogues`；`dialogue_content.py`（校验与白名单）；`dialogue_import.py`（默认 dry-run）；`api/dialogues.py`（登录只读）。
+- 前端：导航第六项「会话」；`/study/dialogue`、`/study/dialogue/:dialogueId`（登录后）；振り仮名与中文开关；五个内容 Tab；768–1023px 导航只显示文字。
+- `docs/dialogue-drafts/check_dialogue.py` 改为调用后端同一份校验。
+- 决定（见 ADR-0033「第一版实现」）：内容原地覆盖、不版本化；中文开关不隐藏题干和句型说明。
+
+## 测试（实际结果）
+- 后端 `pytest -q`（真实 PostgreSQL 测试库）：366 passed，2 skipped。
+- 迁移在临时库上升级到 head → 降级到 0021（表已删除）→ 再升级（表存在）；临时库已删除。
+- web `tsc --noEmit` 通过；`vitest run` 397 passed；`npm run build` 通过。
+- 本地开发库升级到 0022，两篇样例 dry-run → `--apply --publish` → 重跑为 unchanged。
+- 浏览器（本地 API + dev server）：未登录跳转登录、列表、会话页、开关与偏好保持、句型/问答/中译日 Tab、1280/1024/800/768/375px、手机菜单。走查中发现 800px 导航重叠并已修复，复查 768 与 1024px；375px 页面无横向溢出。控制台的 404 是 `GET /api/mock-exams/current`（无进行中模考的既有响应）。
+- 走查用的临时账户与 `.claude/launch.json` 已删除。
+
+## 未执行 / 风险
+- 未在 Safari、Firefox、真机验证；`ruby-align` 在不支持的浏览器上假名间距会略有差异。
+- 样例读音、语法说明和翻译未完整人工核对，上线前需要核对。
+- 本地开发库已是 0022，而 Docker 的 API 镜像是旧的：再次运行 compose 的 migrate 前需 `docker compose up -d --build`。
+- 部署时需先执行迁移，再单独授权导入内容。
+- 阅读字号设置（ADR-0034）未应用到会话页。
+- 无管理端界面；下架需改数据库。

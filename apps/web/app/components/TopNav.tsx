@@ -7,7 +7,7 @@ import { NavLink, useLocation } from "react-router";
  * nav item owns them. The page declares it (via its breadcrumb) and the nav
  * highlights that item. Outside a provider this is a no-op.
  */
-export type NavSection = "topic" | "exams" | "supplementary" | "learning";
+export type NavSection = "topic" | "exams" | "supplementary" | "dialogue" | "learning";
 const NavSectionContext = createContext<{
   section: NavSection | null;
   setSection: (s: NavSection | null) => void;
@@ -34,7 +34,7 @@ export function useNavSection(section: NavSection): void {
 /**
  * Global top navigation (design-system.md v1.1 §3): a centered floating
  * pill inside the study layout header — never a full-bar menu. Exactly
- * five items (P-002, extended by ADR-0032) with short pill labels; active state is
+ * six items (P-002, extended by ADR-0032 and ADR-0033) with short pill labels; active state is
  * a soft sakura fill, not an underline (page-level tabs keep underlines).
  * Entries M2.2 does not implement render as explicit "暂未开放" states:
  * visible, honest, non-navigating, never fake data.
@@ -85,6 +85,15 @@ function SupplementaryIcon() {
     <NavIcon>
       <path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z" />
       <path d="M12 6.5V19.5" />
+    </NavIcon>
+  );
+}
+
+function DialogueIcon() {
+  return (
+    <NavIcon>
+      <path d="M4 5h11v8H9l-3 3v-3H4z" />
+      <path d="M18 9h2v8h-2v3l-3-3h-4v-1" />
     </NavIcon>
   );
 }
@@ -152,6 +161,11 @@ export function TopNav() {
                  className={({ isActive }) => cls(isActive, "supplementary")}>
           <SupplementaryIcon />
           <span>扩展</span>
+        </NavLink>
+        <NavLink to="/study/dialogue"
+                 className={({ isActive }) => cls(isActive, "dialogue")}>
+          <DialogueIcon />
+          <span>会话</span>
         </NavLink>
         <NavLink to="/study/learning"
                  className={({ isActive }) => cls(isActive, "learning")}>

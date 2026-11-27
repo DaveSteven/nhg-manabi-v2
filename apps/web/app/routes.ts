@@ -24,6 +24,8 @@ export default [
       route("practice", "routes/study.practice._index.tsx"),
       route("answer-distribution", "routes/study.answer-distribution.tsx"),
       route("supplementary", "routes/study.supplementary.tsx"),
+      route("dialogue", "routes/study.dialogue._index.tsx"),
+      route("dialogue/:dialogueId", "routes/study.dialogue.$dialogueId.tsx"),
       route("practice/:sessionId", "routes/study.practice.$sessionId.tsx"),
       route(
         "practice/:sessionId/results",
