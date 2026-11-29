@@ -18,7 +18,7 @@ import { PracticeBreadcrumb } from "./PracticeBreadcrumb";
 import { DraftConflictDialog, UnansweredConfirmDialog } from "./SubmitDialogs";
 import { clearSessionPendingRetries, restorePendingRetries } from "./pendingRetries";
 import { Button, ButtonLink } from "../../components/Button";
-import { quickPracticeCopy } from "./quickPracticeCopy";
+import { topicPracticeNavCopy } from "./quickPracticeCopy";
 
 /**
  * 统一反馈 practice (frontend-spec 专项练习流程, practice-interactions):
@@ -182,7 +182,7 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
   const vm = content.vm.unit;
   const isLast = idx === contents.length - 1;
   const unitQuestions = content.vm.questions;
-  const copy = quickPracticeCopy(content.vm.unit.kind, unitQuestions.length);
+  const copy = topicPracticeNavCopy(unitQuestions.length);
   const prevLabel = copy.nextLabel.replace("下", "上");
   // Topic practice mixes papers, so a paper's printed number (68, 69 …) means
   // nothing across articles and repeats between them. Slot-less questions are

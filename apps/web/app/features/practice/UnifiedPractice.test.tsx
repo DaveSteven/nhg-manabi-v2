@@ -97,7 +97,7 @@ function mount() {
 }
 
 describe("统一反馈 practice", () => {
-  it("shows ALL questions of a unit on one page; 下一篇 moves between units — never 提交 — and never judges or asks for feedback", async () => {
+  it("shows ALL questions of a real group; 下一组 moves between units — never 提交 — and never judges or asks for feedback", async () => {
     const spy = setup();
     const user = userEvent.setup();
     mount();
@@ -112,7 +112,7 @@ describe("统一反馈 practice", () => {
     expect(screen.queryByRole("button", { name: "上一题" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("radio", { name: "q1 选项 a" }));
-    await user.click(screen.getByRole("button", { name: "下一篇" }));
+    await user.click(screen.getByRole("button", { name: "下一组" }));
     expect(await screen.findByText(/第 3 \/ 3 题/)).toBeInTheDocument();
     expect(screen.getByText(/第 3 \/ 3 题/)).toBeInTheDocument();
     expect(screen.queryByText("共享材料正文")).not.toBeInTheDocument();
@@ -130,7 +130,7 @@ describe("统一反馈 practice", () => {
     mount();
     await screen.findByText(/第 1–2 \/ 3 题/);
     await user.click(screen.getByRole("radio", { name: "q1 选项 a" }));
-    await user.click(screen.getByRole("button", { name: "下一篇" }));
+    await user.click(screen.getByRole("button", { name: "下一组" }));
     await user.click(screen.getByRole("radio", { name: "q3 选项 b" }));  // unit 2 draft
     await user.click(screen.getByRole("button", { name: "上一题" }));
     expect(screen.getByRole("radio", { name: "q1 选项 a" })).toBeChecked();
@@ -145,6 +145,29 @@ describe("统一反馈 practice", () => {
     const q1Last = [...spy.drafts].reverse().find((d) => d.question_id === "q1");
     expect(q1Last).toMatchObject({ su: "su-1", chosen_option_id: "q1-b" });
     expect(spy.submits).toHaveLength(0);
+  });
+
+  it("uses neutral / answered / current states before judging, with no correctness mark", async () => {
+    setup();
+    const user = userEvent.setup();
+    mount();
+    await screen.findByText(/第 1–2 \/ 3 题/);
+
+    const first = screen.getByRole("button", { name: "第 1 题（未答）" });
+    expect(first).toHaveAttribute("aria-current", "step");
+    expect(first).not.toHaveClass("is-answered");
+    expect(first.querySelector(".strip-mark")).toBeNull();
+
+    await user.click(screen.getByRole("radio", { name: "q1 选项 a" }));
+    await user.click(screen.getByRole("radio", { name: "q2 选项 b" }));
+    const answered = screen.getByRole("button", { name: "第 1 题（已选）" });
+    expect(answered).toHaveClass("is-answered");
+    expect(answered.querySelector(".strip-mark")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "下一组" }));
+    expect(screen.getByRole("button", { name: "上一题" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "第 2 题（未答）" }))
+      .toHaveAttribute("aria-current", "step");
   });
 
   it("last question shows 完成并提交练习; unanswered are confirmed once, then ONE whole-session submit", async () => {
@@ -176,7 +199,7 @@ describe("统一反馈 practice", () => {
     await screen.findByText(/第 1–2 \/ 3 题/);
     await user.click(screen.getByRole("radio", { name: "q1 选项 a" }));
     await user.click(screen.getByRole("radio", { name: "q2 选项 b" }));
-    await user.click(screen.getByRole("button", { name: "下一篇" }));
+    await user.click(screen.getByRole("button", { name: "下一组" }));
     await user.click(screen.getByRole("radio", { name: "q3 选项 a" }));
     await user.click(screen.getByRole("button", { name: "完成并提交练习" }));
     expect(await screen.findByText("results page")).toBeInTheDocument();

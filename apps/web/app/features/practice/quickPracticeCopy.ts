@@ -14,6 +14,15 @@ export interface QuickPracticeCopy {
   nextLabel: string;
 }
 
+/**
+ * Topic practice is assembled by question type across papers, so navigation
+ * describes the actual answer unit instead of the source paper's material
+ * kind: a one-question Unit is a 题; only a multi-question Unit is a 组.
+ */
+export function topicPracticeNavCopy(questionCount: number): Pick<QuickPracticeCopy, "nextLabel"> {
+  return { nextLabel: questionCount > 1 ? "下一组" : "下一题" };
+}
+
 export function quickPracticeCopy(unitKind: string,
                                   questionCount: number): QuickPracticeCopy {
   // Reading article: 提交 / 下一篇 regardless of question count

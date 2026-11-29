@@ -35,8 +35,8 @@
     transition: border-color var(--motion-fast), background var(--motion-fast);
 
     &.is-answered {
-      background: var(--color-primary-soft);
-      border-color: var(--color-primary-soft);
+      background: #f8d7e1;
+      border-color: #f8d7e1;
     }
     /* Review (session ended): verdict colour + mark, never colour alone */
     &.is-correct {
@@ -52,10 +52,11 @@
     &.is-skipped { color: var(--color-text-muted); }
     .strip-mark { margin-left: 2px; font-size: 12px; }
     &[aria-current="step"] {
-      border-color: var(--color-primary);
-      color: var(--color-primary-hover);
+      border-color: #b8486a;
       font-weight: 600;
-      box-shadow: 0 0 0 1px var(--color-primary);
+      box-shadow: 0 0 0 1px #b8486a;
+
+      &:not(.is-correct):not(.is-wrong) { color: #b8486a; }
     }
   }
 }

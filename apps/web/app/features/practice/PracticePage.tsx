@@ -1,8 +1,8 @@
 import { lessonTitle } from "../supplementary/lessonTitle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { useQuery } from "@tanstack/react-query";
-import { getDrafts } from "../../api/endpoints/sessions";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { getDrafts, getUnitFeedback } from "../../api/endpoints/sessions";
 import { getExamOutline } from "../../api/endpoints/exams";
 import { toViewModel } from "../content/toViewModel";
 import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
@@ -15,7 +15,7 @@ import { answersForUnit } from "./draftMachine";
 import { useSubmitUnit } from "./useSubmitUnit";
 import { useFeedback } from "./useFeedback";
 import { useFinishSession, useQuickPracticeStart } from "./useStartPractice";
-import { outlineUnitLabel, quickPracticeCopy } from "./quickPracticeCopy";
+import { outlineUnitLabel, quickPracticeCopy, topicPracticeNavCopy } from "./quickPracticeCopy";
 import { ReadingSizeControl } from "../reading/ReadingSizeControl";
 import { PracticeBreadcrumb } from "./PracticeBreadcrumb";
 import { FeedbackView } from "./FeedbackView";
@@ -152,6 +152,33 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isQuick, unitSubmitted, feedback.data]);
 
+  // Immediate topic practice is judged per submitted Unit. Populate the
+  // strip from those gated feedback responses; pending Units remain draft
+  // states and never receive a correctness icon.
+  const topicVerdictQueries = useQueries({
+    queries: units.map((u) => {
+      const su = session?.units.find((x) => x.id === u.sessionUnitId);
+      return {
+        queryKey: ["feedback", sessionId, u.sessionUnitId],
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          getUnitFeedback(sessionId, u.sessionUnitId, signal),
+        enabled: isTopic && session?.feedback_mode === "immediate"
+          && su?.state === "submitted",
+        retry: 0,
+        staleTime: Infinity,
+      };
+    }),
+  });
+  const topicVerdict = new Map<string, "correct" | "wrong" | "skipped">();
+  topicVerdictQueries.forEach((query, index) => {
+    if (!query.data) return;
+    const verdicts = query.data.questions.map((q) => q.skipped || q.is_correct === null
+      ? "skipped" : q.is_correct ? "correct" : "wrong");
+    topicVerdict.set(units[index]!.sessionUnitId,
+      verdicts.includes("wrong") ? "wrong"
+        : verdicts.every((v) => v === "correct") ? "correct" : "skipped");
+  });
+
   // Quick "下一组": the next unit of the SAME exam in outline order — a new
   // quick session, never a unit appended to this one. Null when the unit
   // is the exam's last (only 返回试卷 remains).
@@ -284,16 +311,27 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
           <nav aria-label="题目导航"
                className={`unit-nav question-strip${units.length > 20 ? " is-dense" : ""}`}>
             {units.map((u, i) => {
-              const su = session.units.find((x) => x.id === u.sessionUnitId);
+              const verdict = topicVerdict.get(u.sessionUnitId);
+              const questionIds = u.unit.questions.map((q) => q.id);
+              const answered = questionIds.length > 0 && questionIds.every((id) => {
+                const value = manager.displayValue(id);
+                return value !== null && value !== "";
+              });
+              const status = verdict
+                ? { correct: "全对", wrong: "有错", skipped: "有未答" }[verdict]
+                : answered ? "已答" : "未答";
               return (
                 <button key={u.sessionUnitId} type="button"
                         aria-current={i === currentIdx ? "step" : undefined}
-                        aria-label={`第 ${i + 1} 题${su?.state === "submitted" ? "（已提交）" : ""}`}
-                        className={su?.state === "submitted" ? "is-answered" : undefined}
+                        aria-label={`第 ${i + 1} 题（${status}）`}
+                        className={verdict ? `is-${verdict}`
+                          : answered ? "is-answered" : undefined}
                         onClick={() => setCurrentIdx(i)}>
                   {i + 1}
-                  {su?.state === "submitted"
-                    ? <span aria-hidden="true" className="strip-mark">✓</span> : null}
+                  {verdict === "correct"
+                    ? <span aria-hidden="true" className="strip-mark">✓</span>
+                    : verdict === "wrong"
+                      ? <span aria-hidden="true" className="strip-mark">✗</span> : null}
                 </button>
               );
             })}
@@ -364,7 +402,9 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
               ) : currentIdx + 1 < units.length ? (
                 <Button variant="primary"
                         onClick={() => setCurrentIdx(currentIdx + 1)}>
-                  下一组
+                  {isTopic
+                    ? topicPracticeNavCopy(questions.length).nextLabel
+                    : "下一组"}
                 </Button>
               ) : null}
               {supp ? (

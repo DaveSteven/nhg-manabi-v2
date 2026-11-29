@@ -54,6 +54,8 @@ JLPT GO 2.0 是面向 JLPT 备考学习者的现代数字学习平台。
 | `--color-primary-hover` | `#A53C5B` | 主要按钮 Hover |
 | `--color-primary-soft` | `#F6E8EC` | 选中态、轻强调 |
 
+专项练习题号导航使用更明确的局部状态色：已答未判题 `#F8D7E1`、当前题 `#B8486A`；这两个值只用于题号导航，不替换全局品牌 Token。正式判题后必须改用语义成功 / 错误色，并配合 `✓` / `✗`，未答保持中性。完整状态与反馈门控见 [`practice-interactions.md`](practice-interactions.md)。
+
 ### 2.2 中性色
 
 | Token | 色值 | 用途 |
