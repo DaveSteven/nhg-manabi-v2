@@ -100,6 +100,31 @@ function useSessionHandlers(opts: { draftRowVersion?: number } = {}) {
 }
 
 describe("PracticePage", () => {
+  it("names a single-question paper exercise as a question, including its next step", async () => {
+    const single = { ...PUBLIC_UNIT, label: "组1", questions: [PUBLIC_UNIT.questions[0]] };
+    const second = { ...single, id: "u-2", label: "组2", position: 2 };
+    const units = [SESSION.units[0], { ...SESSION.units[0], id: "su-2", unit_id: "u-2", position: 2 }];
+    server.use(
+      http.get("*/api/practice/sessions/s-1", () => HttpResponse.json({
+        ...SESSION, config: { requested_units: [UNIT, { release_id: "r-1", unit_id: "u-2" }] },
+        units: [{ ...units[0], state: "submitted", submitted_at: "x" }, units[1]],
+      })),
+      http.get("*/api/releases/r-1/units/u-1", () => HttpResponse.json(single)),
+      http.get("*/api/releases/r-1/units/u-2", () => HttpResponse.json(second)),
+      http.get("*/api/practice/sessions/s-1/drafts", () => HttpResponse.json({ drafts: [] })),
+      http.get("*/api/practice/sessions/s-1/units/su-1/feedback", () =>
+        HttpResponse.json({ ...FEEDBACK, questions: [FEEDBACK.questions[0]] })),
+    );
+    renderRoutes([{ path: "study", children: [
+      { path: "practice/:sessionId", element: <PracticePage sessionId="s-1" /> },
+    ] }], "/study/practice/s-1");
+    expect(await screen.findByRole("heading", { name: /练习 · 第 1 题/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "下一题" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "下一题" }));
+    expect(await screen.findByRole("heading", { name: /练习 · 第 2 题/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /第 2 题（未答）/ })).toHaveAttribute("aria-current", "step");
+  });
+
   it("shows the trail 试卷 › 详情 › 练习 linking back to the session's exam", async () => {
     useSessionHandlers();
     renderRoutes([{ path: "study", children: [

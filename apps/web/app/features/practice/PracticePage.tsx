@@ -282,10 +282,13 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
   const materials = content.materials;
   const questions = content.questions;
   const copy = quickCopy ?? { submitLabel: "提交", nextLabel: "下一组" };
+  const navNoun = (questionCount: number) => questionCount === 1 ? "题" : "组";
   const title = isQuick
     ? (quickTitle ?? vm.label ?? "练习")
     : supp ? lessonTitle(supp)
-    : isTopic ? "专项练习" : `练习 · ${vm.label ?? `组 ${vm.position}`}`;
+    : isTopic ? "专项练习"
+    : `练习 · ${vm.label && !/^组\s*\d+$/.test(vm.label)
+      ? vm.label : `第 ${currentIdx + 1} ${navNoun(questions.length)}`}`;
 
   return (
     <div className="practice-shell">
@@ -301,7 +304,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
           </h1>
           <div className="practice-progress-row">
             <p className="text-aux">
-              {!isQuick ? `第 ${currentIdx + 1} / ${units.length} 题` : null}
+              {!isQuick ? `第 ${currentIdx + 1} / ${units.length} ${navNoun(questions.length)}` : null}
             </p>
             <ReadingSizeControl />
           </div>
@@ -323,7 +326,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
               return (
                 <button key={u.sessionUnitId} type="button"
                         aria-current={i === currentIdx ? "step" : undefined}
-                        aria-label={`第 ${i + 1} 题（${status}）`}
+                        aria-label={`第 ${i + 1} ${navNoun(questionIds.length)}（${status}）`}
                         className={verdict ? `is-${verdict}`
                           : answered ? "is-answered" : undefined}
                         onClick={() => setCurrentIdx(i)}>
@@ -402,9 +405,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
               ) : currentIdx + 1 < units.length ? (
                 <Button variant="primary"
                         onClick={() => setCurrentIdx(currentIdx + 1)}>
-                  {isTopic
-                    ? topicPracticeNavCopy(questions.length).nextLabel
-                    : "下一组"}
+                  {topicPracticeNavCopy(questions.length).nextLabel}
                 </Button>
               ) : null}
               {supp ? (
