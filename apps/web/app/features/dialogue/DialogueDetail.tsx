@@ -39,12 +39,14 @@ function Conversation({ data, show }: { data: Dialogue; show: Show }) {
       {data.turns.map((t, i) => {
         const s = speakers.get(t.speaker);
         return (
-          <li key={i} className={`card dialogue-turn tone-${s?.tone ?? 0}`}>
+          <li key={i} className={`dialogue-turn tone-${s?.tone ?? 0}${s && plainText(s.name) === "あなた" ? " is-you" : ""}`}>
             <span className="dialogue-speaker" lang="ja">
               {s ? <Furigana text={s.name} show={show.furigana} /> : t.speaker}
             </span>
-            <p><Ja text={t.ja} show={show} /></p>
-            {show.zh ? <p className="dialogue-zh">{t.zh}</p> : null}
+            <div className="dialogue-utterance">
+              <p><Ja text={t.ja} show={show} /></p>
+              {show.zh ? <p className="dialogue-zh">{t.zh}</p> : null}
+            </div>
           </li>
         );
       })}
@@ -122,14 +124,24 @@ function DialogueContent({ data }: { data: Dialogue }) {
 
   return (
     <>
-      <h1 lang="ja"><Furigana text={data.title_ja} show={prefs.furigana} /></h1>
-      <p>{data.title_zh} <span className="dialogue-level">{data.level}</span></p>
-      <p className="dialogue-meta">场景：{data.scene.place} · {data.scene.topic}</p>
-      <ul className="dialogue-cast" aria-label="角色">
-        {data.speakers.map((s) => (
-          <li key={s.key}><span lang="ja">{plainText(s.name)}</span>：{s.role}</li>
+      <header className="dialogue-intro">
+        <h1 lang="ja"><Furigana text={data.title_ja} show={prefs.furigana} /></h1>
+        <p className="dialogue-subtitle">{data.title_zh} <span className="dialogue-level">{data.level}</span></p>
+        <p className="dialogue-meta">{data.scene.place} · {data.scene.topic}</p>
+        <ul className="dialogue-cast" aria-label="角色">
+          {data.speakers.map((s) => (
+            <li key={s.key}><span lang="ja">{plainText(s.name)}</span>：{s.role}</li>
+          ))}
+        </ul>
+      </header>
+      <div className="tabs" role="tablist" aria-label="学习内容">
+        {tabs.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={t.key === tab}
+                  onClick={() => setParams({ tab: t.key }, { replace: true })}>
+            {t.label}
+          </button>
         ))}
-      </ul>
+      </div>
       <div className="dialogue-switches" role="group" aria-label="显示设置">
         <label>
           <input type="checkbox" role="switch" checked={prefs.furigana}
@@ -141,14 +153,6 @@ function DialogueContent({ data }: { data: Dialogue }) {
                  onChange={(e) => prefs.setZh(e.target.checked)} />
           中文翻译
         </label>
-      </div>
-      <div className="tabs" role="tablist" aria-label="学习内容">
-        {tabs.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={t.key === tab}
-                  onClick={() => setParams({ tab: t.key }, { replace: true })}>
-            {t.label}
-          </button>
-        ))}
       </div>
       <div role="tabpanel" aria-label={tabs.find((t) => t.key === tab)!.label}>
         <TabBody key={tab} tab={tab} data={data} show={prefs} />
