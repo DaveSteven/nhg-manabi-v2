@@ -32,3 +32,14 @@
 - 慢网下极快地离开又返回，重放记录可能与尚未返回的保存撞版本，出现草稿冲突弹窗（不会静默覆盖）。
 - `keepalive` 在不支持的旧浏览器上会被忽略，刷新场景靠重试记录补救。
 - 模考页的离开补发未单独做浏览器用例；真机、Firefox 未验收。
+
+## 线上发布
+
+用户授权部署。提交 `294b1e9`，仅学生端静态文件：`deploy/prod/release-frontend.sh web`。与线上 `ce2ea0c` 相比后端、管理端、迁移无变化，API 镜像与数据库未动。
+
+- web `current`：`20261129T223000-ce2ea0c` → `20261201T042338`。回滚：把 `current` 软链指回旧目录。
+- 验收：`/study`、`/study/practice`、`/study/exams`、`/login`、`/api/exams` 200，匿名 `/api/dialogues` 401；73 个 JS/CSS 资源与本地构建哈希一致；旧版本资源仍可访问；入口 HTML 为 `no-cache`；API 与数据库容器 healthy。
+- Chromium、WebKit 匿名打开首页、试卷目录、登录页，无页面异常和 5xx。
+- 未做：真实账号登录后的线上作答验收、真机。
+- 发现（原有问题，本次未改）：线上构建的 `VITE_SITE_URL` 为占位域名 `https://jlptgo.example.com`。
+- 未推送、未合并 `main`。
