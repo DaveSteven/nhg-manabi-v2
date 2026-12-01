@@ -29,5 +29,8 @@ data/v2-media*/
 apps/web/build/
 apps/web/.react-router/
 
+# Playwright output (screenshots, traces, reports)
+apps/web/e2e/.artifacts/
+
 # Local-only secrets (e.g. generated dev admin password)
 .local/

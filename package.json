@@ -9,6 +9,7 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "test:web": "pnpm --filter web test",
+    "test:e2e": "pnpm --filter web test:e2e",
     "test:api": "cd backend && python -m pytest"
   }
 }

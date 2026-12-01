@@ -42,3 +42,11 @@ N2 的 **41 显式材料组 + 47 独立单题 → 88 Unit**；真实样本资料
 ## 视觉回归标准
 
 真实文章长度、日文换行、图片缩放、键盘焦点、移动端 360/390px、桌面 1024/1440px、网络慢/离线、浅色/深色（如启用）。不仅快照组件，还须走查整页。
+
+## 浏览器端到端（Playwright，2026-12-01）
+
+前置：本地 PostgreSQL 容器运行、根目录 `.env`、`backend/.venv`；首次执行 `pnpm exec playwright install chromium webkit`（在 `apps/web`）。
+
+- `pnpm test:e2e`：独立库 `<DB>_pw` 每次重建（合成数据），API 8031、前端 5199；Chromium / WebKit × 桌面 / 手机模拟。报告在 `apps/web/e2e/.artifacts/report`。
+- `pnpm --filter web review:shots`：把开发库复制到 `<DB>_review`，用真实内容生成多视口截图供人工评审；产物含题库内容，不得提交。
+- 尚未覆盖：严格模考、注册与找回密码、管理端、Firefox、真机与听感、生产构建产物、慢网与断网。手机项目是模拟，不能代替真机验收。

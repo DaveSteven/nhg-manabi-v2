@@ -19,6 +19,8 @@ export default defineConfig({
   },
   test: {
     environment: "happy-dom",
+    // e2e/*.spec.ts belong to Playwright, not Vitest.
+    include: ["app/**/*.test.{ts,tsx}"],
     setupFiles: ["./app/test/setup.ts"],
     css: false,
     environmentOptions: {

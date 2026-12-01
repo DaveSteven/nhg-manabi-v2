@@ -196,7 +196,7 @@ def main() -> int:
     args = ap.parse_args()
 
     base = make_url(os.environ["DATABASE_URL"])
-    db_name = base.database + "_e2e"
+    db_name = base.database + os.environ.get("E2E_DB_SUFFIX", "_e2e")
     e2e_url = base.set(database=db_name).render_as_string(hide_password=False)
     admin = create_engine(base.set(database="postgres"), isolation_level="AUTOCOMMIT")
     with admin.connect() as conn:
