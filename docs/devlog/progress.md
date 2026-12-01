@@ -2,7 +2,7 @@
 
 最后更新：2026-12-01
 
-2026-12-01：草稿版本冲突改为自动处理，删除冲突弹窗（ADR-0037）；web 413 tests、类型检查、构建、Playwright 44 passed。**尚未部署**。见 `2026-12-01-draft-conflicts-automatic.md`。
+2026-12-01：草稿版本冲突改为自动处理，删除冲突弹窗（ADR-0037）；web 413 tests、类型检查、构建、Playwright 44 passed。提交 `38b8623` **学生端已部署**（web release `20261201T053051`，匿名冒烟通过，登录后与真机未验；未推送、未合并 `main`）。见 `2026-12-01-draft-conflicts-automatic.md`。
 
 2026-12-01：修复首轮评审的 F1、F2：提交后选项上标注「正确答案 / 你的答案」；选择后立即刷新、离开或切到后台时草稿立即发送。web 409 tests、类型检查、构建、Playwright 36 passed。提交 `294b1e9` **学生端已部署到线上**（web release `20261201T042338`，匿名冒烟通过，登录后线上作答与真机未验）；其余评审发现未修；未推送、未合并 `main`。见 `2026-12-01-answer-marks-and-draft-flush.md`。
 
