@@ -86,3 +86,4 @@
 - `ADR-0035-transcript-open-for-practiced-units.md`（已练习过的听力题原文不再受提交门控，仅原文）
 - `ADR-0034-reading-size-setting.md`（题目阅读字号三档设置，仅缩放题目内容，本地存储）
 - `ADR-0036-study-area-requires-login.md`（学习区统一登录拦截与全局 401 处理）
+- `ADR-0037-draft-conflicts-resolve-automatically.md`（草稿版本冲突自动处理，不再让用户选择）

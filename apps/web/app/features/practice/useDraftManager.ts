@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import { ApiError } from "../../api/errors";
 import { saveDraft as practiceSaveDraft, type SaveDraftInput } from "../../api/endpoints/sessions";
 import type { DraftSaveResult } from "../../api/dto/practice";
@@ -12,10 +12,14 @@ import {
 import { clearPendingRetry, recordPendingRetry } from "./pendingRetries";
 
 const AUTOSAVE_DEBOUNCE_MS = 800;
+/** Consecutive version conflicts before a save is reported as failed. */
+const MAX_REBASES = 3;
 
-export interface DraftConflict {
-  questionId: string;
-  serverRowVersion: number;
+/** The server's row version when `cause` is a stale-version 409. */
+function conflictVersion(cause: unknown): number | null {
+  if (!(cause instanceof ApiError) || cause.code !== "draft_version_conflict") return null;
+  const v = cause.details.current_row_version;
+  return typeof v === "number" ? v : null;
 }
 
 export interface DraftManagerApi {
@@ -26,22 +30,19 @@ export interface DraftManagerApi {
   select(questionId: string, optionId: string): void;
   clear(questionId: string): void;
   markSubmitted(questionIds: string[]): void;
-  adoptServer(questionId: string, serverOptionId: string | null,
-              serverRowVersion: number): void;
-  overwriteAfterConflict(questionId: string, serverRowVersion: number): void;
   answers(): { question_id: string; chosen_option_id: string | null }[];
   displayValue(questionId: string): string | null;
-  conflicts: DraftConflict[];
   /** Send every unsaved choice now (also runs on unmount / page hide). */
   flushPending(): void;
 }
 
 /**
  * Binds the draft state machine to the drafts API: debounced merged
- * autosave carrying expected_row_version; 409 draft_version_conflict →
- * refetch server drafts and freeze the question in `conflict` until the
- * user chooses (adopt server / overwrite with the fresh version). Never
- * silently overwrites; "saved" is only ever shown after a server ack.
+ * autosave carrying expected_row_version. Conflicts never ask the user
+ * (ADR-0037): on 409 draft_version_conflict the choice just made is sent
+ * again with the server's version; other 409s (submitted / ended) drop it
+ * and call `onRejected` so the view re-reads the server. "saved" is only
+ * ever shown after a server ack.
  *
  * `persist: false` (Quick Practice) keeps selections in pure React state:
  * no PUT /drafts calls, no hydrate, no conflicts — unsubmitted choices
@@ -59,12 +60,18 @@ export function useDraftManager(sessionId: string,
                                    * strict mock passes its own). */
                                   save?: (sessionId: string, input: SaveDraftInput)
                                     => Promise<DraftSaveResult>;
+                                  /** The server refused a draft because the
+                                   * unit or session is closed: reload it. */
+                                  onRejected?: () => void;
                                 }): DraftManagerApi {
   const persist = opts?.persist ?? true;
   const unitOfRef = useRef(opts?.unitOf);
   unitOfRef.current = opts?.unitOf;
   const saveRef = useRef(opts?.save ?? practiceSaveDraft);
   saveRef.current = opts?.save ?? practiceSaveDraft;
+  const onRejectedRef = useRef(opts?.onRejected);
+  onRejectedRef.current = opts?.onRejected;
+  const rebases = useRef<Record<string, number>>({});
   const [state, dispatch] = useReducer(draftReducer, { questions: {} });
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const stateRef = useRef(state);
@@ -100,6 +107,7 @@ export function useDraftManager(sessionId: string,
     dispatch({ type: "saveStarted", questionId });
     send(q.pendingOptionId, q.rowVersion).then((result) => {
       inflight.current.delete(questionId);
+      delete rebases.current[questionId];
       clearPendingRetry(owner.sessionId, questionId);
       const next = queued.current.get(questionId);
       queued.current.delete(questionId);
@@ -121,25 +129,43 @@ export function useDraftManager(sessionId: string,
         }));
     }).catch((cause: unknown) => {
       inflight.current.delete(questionId);
-      if (cause instanceof ApiError
-          && cause.code === "draft_version_conflict") {
-        const serverVersion = typeof cause.details.current_row_version === "number"
-          ? cause.details.current_row_version : 0;
-        dispatch({ type: "conflict", questionId, serverRowVersion: serverVersion });
-      } else if (cause instanceof ApiError && cause.status === 409) {
-        // unit_locked etc. — treated as conflict-freeze for user choice
-        dispatch({ type: "conflict", questionId, serverRowVersion: q.rowVersion });
-      } else {
-        dispatch({ type: "saveFailed", questionId,
-                   message: cause instanceof Error ? cause.message : "保存失败" });
-        const latest = queued.current.get(questionId);
-        recordPendingRetry({
-          sessionId: owner.sessionId, questionId,
-          optionId: latest !== undefined ? latest : q.pendingOptionId,
-          knownVersion: q.rowVersion,
-          time: new Date().toISOString(),
-        });
+      const latest = queued.current.get(questionId);
+      queued.current.delete(questionId);
+      const intent = latest !== undefined ? latest : q.pendingOptionId;
+      const serverVersion = conflictVersion(cause);
+      const record = (knownVersion: number) => recordPendingRetry({
+        sessionId: owner.sessionId, questionId, optionId: intent,
+        knownVersion, time: new Date().toISOString(),
+      });
+      if (cause instanceof ApiError && cause.status === 409 && serverVersion === null) {
+        clearPendingRetry(owner.sessionId, questionId);
+        dispatch({ type: "rejected", questionId });
+        if (!disposed.current) onRejectedRef.current?.();
+        return;
       }
+      if (serverVersion !== null && disposed.current) {
+        // Leaving the page: one direct resend on the current version.
+        send(intent, serverVersion)
+          .then(() => clearPendingRetry(owner.sessionId, questionId))
+          .catch(() => record(serverVersion));
+        return;
+      }
+      if (serverVersion !== null) {
+        const n = (rebases.current[questionId] ?? 0) + 1;
+        if (n <= MAX_REBASES) {
+          rebases.current[questionId] = n;
+          dispatch({ type: "rebase", questionId, rowVersion: serverVersion });
+          clearTimeout(timers.current[questionId]);
+          timers.current[questionId] = setTimeout(
+            () => flushQuestion(questionId), AUTOSAVE_DEBOUNCE_MS);
+          return;
+        }
+        delete rebases.current[questionId];
+        dispatch({ type: "rebase", questionId, rowVersion: serverVersion });
+      }
+      dispatch({ type: "saveFailed", questionId,
+                 message: cause instanceof Error ? cause.message : "保存失败" });
+      record(serverVersion ?? q.rowVersion);
     });
   }, [sessionId, sessionUnitId]);
 
@@ -177,19 +203,6 @@ export function useDraftManager(sessionId: string,
     }
     dispatch({ type: "submitted", questionIds });
   }, []);
-
-  const adoptServer = useCallback((questionId: string, serverOptionId: string | null,
-                                   serverRowVersion: number) => {
-    dispatch({ type: "conflictAdoptServer", questionId, serverOptionId,
-               serverRowVersion });
-    clearPendingRetry(sessionId, questionId);
-  }, [sessionId]);
-
-  const overwriteAfterConflict = useCallback((questionId: string,
-                                              serverRowVersion: number) => {
-    dispatch({ type: "conflictOverwrite", questionId, serverRowVersion });
-    schedule(questionId);
-  }, [schedule]);
 
   const flushPending = useCallback(() => {
     if (!persist) return;
@@ -235,14 +248,6 @@ export function useDraftManager(sessionId: string,
     };
   }, []);
 
-  const conflicts = useMemo(
-    () => Object.entries(state.questions)
-      .filter(([, q]) => q.status === "conflict")
-      .map(([questionId, q]) => ({
-        questionId, serverRowVersion: q.serverRowVersion })),
-    [state.questions],
-  );
-
   return {
     state,
     registerQuestions: useCallback((questionIds: string[]) => {
@@ -252,14 +257,11 @@ export function useDraftManager(sessionId: string,
     select,
     clear,
     markSubmitted,
-    adoptServer,
-    overwriteAfterConflict,
     answers: useCallback(() => collectAnswers(stateRef.current.questions), []),
     displayValue: useCallback((questionId: string) => {
       const q = stateRef.current.questions[questionId];
       return q ? displayOptionId(q) : null;
     }, []),
-    conflicts,
     flushPending,
   };
 }

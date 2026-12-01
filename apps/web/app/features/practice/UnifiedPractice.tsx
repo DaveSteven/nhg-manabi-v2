@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import type { FinishResponse } from "../../api/dto/practice";
 import { ApiError } from "../../api/errors";
-import { getDrafts, getSession, getUnitFeedback, submitSession } from "../../api/endpoints/sessions";
+import { getSession, getUnitFeedback, submitSession } from "../../api/endpoints/sessions";
 import { toViewModel } from "../content/toViewModel";
 import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
 import { MaterialDisplay } from "../content/MaterialDisplay";
@@ -16,7 +16,7 @@ import { useFeedback } from "./useFeedback";
 import { FeedbackView } from "./FeedbackView";
 import { PracticeOptions } from "./PracticeOptions";
 import { PracticeBreadcrumb } from "./PracticeBreadcrumb";
-import { DraftConflictDialog, UnansweredConfirmDialog } from "./SubmitDialogs";
+import { UnansweredConfirmDialog } from "./SubmitDialogs";
 import { clearSessionPendingRetries, restorePendingRetries } from "./pendingRetries";
 import { Button, ButtonLink } from "../../components/Button";
 import { topicPracticeNavCopy } from "./quickPracticeCopy";
@@ -62,6 +62,9 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
   const manager = useDraftManager(sessionId, contents[0]?.sessionUnitId ?? "", {
     persist: !ended,
     unitOf: (qid) => unitOfQuestion.get(qid),
+    // submitted or replaced elsewhere: show the server's state
+    onRejected: () => void queryClient.invalidateQueries(
+      { queryKey: ["session-bundle", sessionId] }),
   });
 
   // Refresh restore: every server draft of the session (all units) is
@@ -167,16 +170,6 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
     if (unanswered > 0) setConfirming(true);
     else finalSubmit.mutate();
   };
-
-  const resolveConflict = useCallback(async (questionId: string, mode: "adopt" | "overwrite") => {
-    const drafts = await getDrafts(sessionId);
-    const row = drafts.drafts.find((d) => d.question_id === questionId);
-    if (mode === "adopt") {
-      manager.adoptServer(questionId, row?.chosen_option_id ?? null, row?.row_version ?? 0);
-    } else {
-      manager.overwriteAfterConflict(questionId, row?.row_version ?? 0);
-    }
-  }, [manager, sessionId]);
 
   if (!content || content.vm.questions.length === 0) {
     return <p role="status">这次练习没有可作答的题目。</p>;
@@ -329,11 +322,6 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
                                    onConfirm={() => finalSubmit.mutate()}
                                    onCancel={() => setConfirming(false)} />
         ) : null}
-        {manager.conflicts.map((c) => (
-          <DraftConflictDialog key={c.questionId} questionId={c.questionId}
-            onAdoptServer={() => resolveConflict(c.questionId, "adopt")}
-            onOverwrite={() => resolveConflict(c.questionId, "overwrite")} />
-        ))}
       </main>
       {audioUrl ? (
         <AudioDock src={audioUrl}

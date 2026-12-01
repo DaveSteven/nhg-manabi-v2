@@ -26,16 +26,11 @@ describe("draftMachine transition matrix", () => {
     expect(s2.questions.q1).toEqual(initialQuestionState());
   });
 
-  it("select transitions idle → dirty and freezes on conflict", () => {
+  it("select transitions idle → dirty", () => {
     let s = withQ(state());
     s = run(s, { type: "select", questionId: "q1", optionId: "o1" });
     expect(s.questions.q1!.status).toBe("dirty");
     expect(s.questions.q1!.pendingOptionId).toBe("o1");
-
-    // conflict freezes further edits
-    s = run(s, { type: "conflict", questionId: "q1", serverRowVersion: 5 });
-    const frozen = run(s, { type: "select", questionId: "q1", optionId: "o2" });
-    expect(frozen).toBe(s); // unchanged
   });
 
   it("clear transitions to dirty with null pending", () => {
@@ -82,27 +77,21 @@ describe("draftMachine transition matrix", () => {
     expect(s.questions.q1!.errorMessage).toBe("网络错误");
   });
 
-  it("conflict → adopt server → saved with server values", () => {
-    let s = withQ(state());
-    s = run(s, { type: "select", questionId: "q1", optionId: "o2" });
-    s = run(s, { type: "conflict", questionId: "q1", serverRowVersion: 7 });
-    expect(s.questions.q1!.status).toBe("conflict");
-    s = run(s, { type: "conflictAdoptServer", questionId: "q1",
-                 serverOptionId: "o1", serverRowVersion: 7 });
-    expect(s.questions.q1!.status).toBe("saved");
-    expect(s.questions.q1!.optionId).toBe("o1");
-    expect(s.questions.q1!.rowVersion).toBe(7);
-    expect(displayOptionId(s.questions.q1!)).toBe("o1");
+  it("rebase keeps the user's choice and takes the server's row version", () => {
+    let s = run(withQ(state()), { type: "select", questionId: "q1", optionId: "o2" });
+    s = run(s, { type: "saveStarted", questionId: "q1" });
+    s = run(s, { type: "rebase", questionId: "q1", rowVersion: 7 });
+    expect(s.questions.q1).toMatchObject(
+      { status: "dirty", pendingOptionId: "o2", rowVersion: 7 });
   });
 
-  it("conflict → overwrite → dirty carrying the fresh server version", () => {
-    let s = withQ(state());
+  it("rejected drops the unsaved choice back to the server value", () => {
+    let s = run(withQ(state()),
+      { type: "hydrated", drafts: [{ questionId: "q1", optionId: "o1", rowVersion: 1 }] });
     s = run(s, { type: "select", questionId: "q1", optionId: "o2" });
-    s = run(s, { type: "conflict", questionId: "q1", serverRowVersion: 7 });
-    s = run(s, { type: "conflictOverwrite", questionId: "q1", serverRowVersion: 7 });
-    expect(s.questions.q1!.status).toBe("dirty");
-    expect(s.questions.q1!.rowVersion).toBe(7);
-    expect(s.questions.q1!.pendingOptionId).toBe("o2");
+    s = run(s, { type: "rejected", questionId: "q1" });
+    expect(s.questions.q1).toMatchObject(
+      { status: "saved", optionId: "o1", pendingOptionId: null });
   });
 
   it("hydrated marks server drafts as saved truth", () => {

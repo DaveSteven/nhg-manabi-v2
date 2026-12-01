@@ -37,3 +37,39 @@ for (const mode of [/统一反馈/, /即时反馈/]) {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 }
+
+test("a stale tab saves its latest choice without asking the user", async ({ page, context }) => {
+  await login(page);
+  await startTopicPractice(page, /统一反馈/);
+  const stale = await context.newPage();
+  await stale.goto(page.url());
+  await expect(options(stale).first()).toBeVisible();
+
+  const saved = (p: Page) => p.waitForResponse(
+    (r) => r.url().endsWith("/drafts") && r.request().method() === "PUT" && r.ok());
+  const first = saved(page);
+  await options(page).nth(0).check();
+  await first;
+
+  // the second tab still believes no draft exists
+  const second = saved(stale);
+  await options(stale).nth(2).check();
+  await second;
+  await expect(stale.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(options(page).nth(2)).toBeChecked();
+});
+
+test("a replaced practice turns read-only instead of raising a conflict", async ({ page, context }) => {
+  await login(page);
+  await startTopicPractice(page, /统一反馈/);
+  await expect(options(page).first()).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/study");
+  await startTopicPractice(other, /统一反馈/);
+
+  await options(page).nth(1).check();
+  await expect(page.getByText("这次练习已被新的专项练习取代")).toBeVisible();
+  await expect(options(page).nth(1)).toBeDisabled();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

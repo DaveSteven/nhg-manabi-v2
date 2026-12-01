@@ -2,7 +2,7 @@ import { lessonTitle } from "../supplementary/lessonTitle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { getDrafts, getUnitFeedback } from "../../api/endpoints/sessions";
+import { getUnitFeedback } from "../../api/endpoints/sessions";
 import { getExamOutline } from "../../api/endpoints/exams";
 import { toViewModel } from "../content/toViewModel";
 import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
@@ -21,7 +21,7 @@ import { PracticeBreadcrumb } from "./PracticeBreadcrumb";
 import { FeedbackView } from "./FeedbackView";
 import { PracticeOptions } from "./PracticeOptions";
 import { UnifiedPracticeView } from "./UnifiedPractice";
-import { DraftConflictDialog, UnansweredConfirmDialog } from "./SubmitDialogs";
+import { UnansweredConfirmDialog } from "./SubmitDialogs";
 import { clearSessionPendingRetries, restorePendingRetries } from "./pendingRetries";
 import { Button, ButtonLink } from "../../components/Button";
 
@@ -100,7 +100,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
   );
 
   const manager = useDraftManager(sessionId, current?.sessionUnitId ?? "",
-    { persist: !isQuick });
+    { persist: !isQuick, onRejected: () => void bundle.refetch() });
   const submit = useSubmitUnit(sessionId, (outcome) => {
     setConfirming(false);
     if (outcome.kind === "submitted") {
@@ -256,19 +256,6 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
     });
   }, [finish, navigate, sessionId]);
 
-  const resolveConflict = useCallback(async (questionId: string, mode: "adopt" | "overwrite") => {
-    const drafts = await getDrafts(sessionId);
-    const row = drafts.drafts.find(
-      (d) => d.session_unit_id === current?.sessionUnitId
-          && d.question_id === questionId);
-    if (mode === "adopt") {
-      manager.adoptServer(questionId, row?.chosen_option_id ?? null,
-        row?.row_version ?? 0);
-    } else {
-      manager.overwriteAfterConflict(questionId, row?.row_version ?? 0);
-    }
-  }, [current, manager, sessionId]);
-
   if (bundle.isPending) return <p role="status">恢复练习中…</p>;
   if (bundle.error !== null) {
     return bundle.error.status === 404
@@ -352,7 +339,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
         ) : null}
 
         <div className="practice-actions">
-          {!unitSubmitted ? (
+          {!unitSubmitted && !sessionEnded ? (
             <Button variant="primary" loading={submit.isPending}
                     onClick={() => {
                       // Quick Practice §4.2: fully answered → direct submit;
@@ -439,7 +426,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
               ? (qState.pendingOptionId ?? qState.optionId) : null;
             return (
               <li key={q.id} data-question-id={q.id} className="question-card card">
-                <fieldset className="question-fieldset" disabled={unitSubmitted}>
+                <fieldset className="question-fieldset" disabled={unitSubmitted || sessionEnded}>
                   <legend>
                     {q.printedNumber ?? `第 ${q.position} 题`}
                     {qState?.status === "save_error" ? (
@@ -476,11 +463,6 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
                                    onConfirm={onConfirmSubmit}
                                    onCancel={() => setConfirming(false)} />
         ) : null}
-        {manager.conflicts.map((c) => (
-          <DraftConflictDialog key={c.questionId} questionId={c.questionId}
-            onAdoptServer={() => resolveConflict(c.questionId, "adopt")}
-            onOverwrite={() => resolveConflict(c.questionId, "overwrite")} />
-        ))}
       </main>
       {audioUrl ? (
         <AudioDock src={audioUrl}

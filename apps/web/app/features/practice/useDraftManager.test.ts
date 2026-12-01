@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SaveDraftInput } from "../../api/endpoints/sessions";
 import type { DraftSaveResult } from "../../api/dto/practice";
+import { ApiError } from "../../api/errors";
 import { useDraftManager } from "./useDraftManager";
 import { loadPendingRetries } from "./pendingRetries";
 
@@ -117,6 +118,72 @@ describe("useDraftManager leaving the page", () => {
     act(() => { window.dispatchEvent(new Event("pagehide")); });
     hook.unmount();
     expect(calls).toHaveLength(0);
+    expect(loadPendingRetries("s-1")).toEqual([]);
+  });
+});
+
+const conflict = (version: number) => new ApiError(409, "draft_version_conflict",
+  "stale", { current_row_version: version });
+
+describe("useDraftManager version conflicts resolve without asking", () => {
+  function rejecting(errors: ApiError[]) {
+    const calls: SaveDraftInput[] = [];
+    const save = (_: string, input: SaveDraftInput) => {
+      calls.push(input);
+      const error = errors.shift();
+      return error ? Promise.reject(error) : Promise.resolve({
+        session_unit_id: input.session_unit_id, question_id: input.question_id,
+        chosen_option_id: input.chosen_option_id,
+        row_version: input.expected_row_version + 1 });
+    };
+    const onRejected = vi.fn();
+    const hook = renderHook(() => useDraftManager("s-1", "su-1", { save, onRejected }));
+    act(() => hook.result.current.registerQuestions(["q1"]));
+    return { calls, hook, onRejected };
+  }
+  // one act per step: React must re-render between timers, as in a browser
+  const wait = async () => {
+    for (let i = 0; i < 10; i++) await act(() => vi.advanceTimersByTimeAsync(800));
+  };
+
+  it("resends the current choice on top of the server's version", async () => {
+    const { calls, hook } = rejecting([conflict(4)]);
+    act(() => hook.result.current.select("q1", "a"));
+    await wait();
+    expect(calls.map((c) => [c.chosen_option_id, c.expected_row_version]))
+      .toEqual([["a", 0], ["a", 4]]);
+    expect(hook.result.current.state.questions.q1).toMatchObject(
+      { status: "saved", optionId: "a", rowVersion: 5 });
+    expect(loadPendingRetries("s-1")).toEqual([]);
+  });
+
+  it("gives up after repeated conflicts and reports a failed save", async () => {
+    const { calls, hook } = rejecting([1, 2, 3, 4, 5, 6].map(conflict));
+    act(() => hook.result.current.select("q1", "a"));
+    await wait();
+    expect(calls).toHaveLength(4);
+    expect(hook.result.current.state.questions.q1!.status).toBe("save_error");
+    expect(loadPendingRetries("s-1")).toMatchObject(
+      [{ optionId: "a", knownVersion: 4 }]);
+  });
+
+  it("does not retry a locked or ended practice; the view re-reads it", async () => {
+    const { calls, hook, onRejected } = rejecting(
+      [new ApiError(409, "session_not_active", "ended")]);
+    act(() => hook.result.current.select("q1", "a"));
+    await wait();
+    expect(calls).toHaveLength(1);
+    expect(onRejected).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.displayValue("q1")).toBeNull();
+    expect(loadPendingRetries("s-1")).toEqual([]);
+  });
+
+  it("still saves a choice that conflicts while the page is being left", async () => {
+    const { calls, hook } = rejecting([conflict(2)]);
+    act(() => hook.result.current.select("q1", "a"));
+    hook.unmount();
+    await wait();
+    expect(calls.map((c) => c.expected_row_version)).toEqual([0, 2]);
     expect(loadPendingRetries("s-1")).toEqual([]);
   });
 });

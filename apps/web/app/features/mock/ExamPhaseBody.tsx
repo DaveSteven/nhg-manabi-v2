@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { DraftsList } from "../../api/dto/practice";
 import type { MockContent, MockPhaseState, MockState } from "../../api/dto/mock";
 import { ApiError } from "../../api/errors";
-import { getMockDrafts, saveMockDraft, startMockPhaseAudio, submitMockPhase } from "../../api/endpoints/mock";
+import { saveMockDraft, startMockPhaseAudio, submitMockPhase } from "../../api/endpoints/mock";
 import { releaseAssetUrl } from "../../api/endpoints/exams";
 import { Button } from "../../components/Button";
 import { MaterialDisplay } from "../content/MaterialDisplay";
@@ -11,7 +11,6 @@ import { RichText } from "../content/richtext/RichText";
 import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
 import type { VmContentUnit } from "../content/viewModel";
 import { useDraftManager } from "../practice/useDraftManager";
-import { DraftConflictDialog } from "../practice/SubmitDialogs";
 import { clearSessionPendingRetries, restorePendingRetries } from "../practice/pendingRetries";
 import { useNavigate } from "react-router";
 import { AbandonExamDialog } from "./AbandonExamDialog";
@@ -66,6 +65,9 @@ export function ExamPhaseBody({ sessionId, state, phase, content, drafts,
 
   const manager = useDraftManager(sessionId, flat[0]?.sessionUnitId ?? "", {
     persist: true, unitOf: (qid) => unitOf.get(qid), save: saveMockDraft,
+    // the phase was closed on the server: re-read it
+    onRejected: () => void queryClient.invalidateQueries(
+      { queryKey: ["mock", "state", sessionId] }),
   });
 
   // Refresh restore: server drafts first, then local retry records that are
@@ -266,13 +268,6 @@ export function ExamPhaseBody({ sessionId, state, phase, content, drafts,
     },
   });
 
-  const resolveConflict = useCallback(async (qid: string, mode: "adopt" | "overwrite") => {
-    const list = await getMockDrafts(sessionId);
-    const row = list.drafts.find((d) => d.question_id === qid);
-    if (mode === "adopt") manager.adoptServer(qid, row?.chosen_option_id ?? null, row?.row_version ?? 0);
-    else manager.overwriteAfterConflict(qid, row?.row_version ?? 0);
-  }, [manager, sessionId]);
-
   if (!group) return <p role="status">本阶段没有可作答的题目。</p>;
 
   const actionLabel = isLastPhase ? "检查并交卷" : "结束当前阶段";
@@ -366,11 +361,6 @@ export function ExamPhaseBody({ sessionId, state, phase, content, drafts,
                           onConfirm={() => submit.mutate()}
                           onCancel={() => setConfirming(false)} />
       ) : null}
-      {manager.conflicts.map((c) => (
-        <DraftConflictDialog key={c.questionId} questionId={c.questionId}
-          onAdoptServer={() => resolveConflict(c.questionId, "adopt")}
-          onOverwrite={() => resolveConflict(c.questionId, "overwrite")} />
-      ))}
     </div>
   );
 }

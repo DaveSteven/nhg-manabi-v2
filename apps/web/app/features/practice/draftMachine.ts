@@ -1,7 +1,7 @@
 /**
  * Per-question draft state machine (pure reducer, exhaustively testable).
  *
- * Statuses: idle → dirty → saving → saved | save_error | conflict.
+ * Statuses: idle → dirty → saving → saved | save_error.
  * `rowVersion` is the last SERVER-confirmed version (0 = no draft yet);
  * `optionId` is the server-acked value; `pendingOptionId` is the local
  * edit not yet acknowledged. A new local edit while saving keeps
@@ -15,16 +15,13 @@ export type DraftStatus =
   | "dirty"
   | "saving"
   | "saved"
-  | "save_error"
-  | "conflict";
+  | "save_error";
 
 export interface QuestionDraftState {
   status: DraftStatus;
   optionId: string | null; // server-acked selection (null = none/skip)
   pendingOptionId: string | null; // local unacked selection
   rowVersion: number;
-  serverOptionId: string | null; // conflict: last known server value
-  serverRowVersion: number; // conflict: current_row_version from 409
   errorMessage: string | null;
 }
 
@@ -40,10 +37,8 @@ export type DraftAction =
   | { type: "saveSucceeded"; questionId: string; optionId: string | null;
       rowVersion: number }
   | { type: "saveFailed"; questionId: string; message: string }
-  | { type: "conflict"; questionId: string; serverRowVersion: number }
-  | { type: "conflictAdoptServer"; questionId: string; serverOptionId: string | null;
-      serverRowVersion: number }
-  | { type: "conflictOverwrite"; questionId: string; serverRowVersion: number }
+  | { type: "rebase"; questionId: string; rowVersion: number }
+  | { type: "rejected"; questionId: string }
   | { type: "hydrated"; drafts: { questionId: string; optionId: string | null;
       rowVersion: number }[] }
   | { type: "submitted"; questionIds: string[] };
@@ -54,8 +49,6 @@ export function initialQuestionState(): QuestionDraftState {
     optionId: null,
     pendingOptionId: null,
     rowVersion: 0,
-    serverOptionId: null,
-    serverRowVersion: 0,
     errorMessage: null,
   };
 }
@@ -79,7 +72,7 @@ export function draftReducer(
     case "select":
     case "clear": {
       const q = state.questions[action.questionId];
-      if (!q || q.status === "conflict") return state; // frozen until resolved
+      if (!q) return state;
       const optionId = action.type === "select" ? action.optionId : null;
       // Only a settled question may ignore a re-selection of the acked value.
       // While dirty/saving/save_error the user's latest intent differs from
@@ -155,7 +148,22 @@ export function draftReducer(
       };
     }
 
-    case "conflict": {
+    // The server moved on (another tab or device): keep the user's latest
+    // choice and send it again on top of the current version.
+    case "rebase": {
+      const q = state.questions[action.questionId];
+      if (!q || (q.status !== "saving" && q.status !== "dirty")) return state;
+      return {
+        ...state,
+        questions: {
+          ...state.questions,
+          [action.questionId]: { ...q, status: "dirty", rowVersion: action.rowVersion },
+        },
+      };
+    }
+
+    // The server no longer accepts drafts here (submitted or ended).
+    case "rejected": {
       const q = state.questions[action.questionId];
       if (!q) return state;
       return {
@@ -163,50 +171,7 @@ export function draftReducer(
         questions: {
           ...state.questions,
           [action.questionId]: {
-            ...q,
-            status: "conflict",
-            serverRowVersion: action.serverRowVersion,
-          },
-        },
-      };
-    }
-
-    case "conflictAdoptServer": {
-      const q = state.questions[action.questionId];
-      if (!q || q.status !== "conflict") return state;
-      return {
-        ...state,
-        questions: {
-          ...state.questions,
-          [action.questionId]: {
-            ...q,
-            status: "saved",
-            optionId: action.serverOptionId,
-            rowVersion: action.serverRowVersion,
-            pendingOptionId: null,
-            serverOptionId: null,
-            serverRowVersion: 0,
-            errorMessage: null,
-          },
-        },
-      };
-    }
-
-    case "conflictOverwrite": {
-      const q = state.questions[action.questionId];
-      if (!q || q.status !== "conflict") return state;
-      return {
-        ...state,
-        questions: {
-          ...state.questions,
-          [action.questionId]: {
-            ...q,
-            status: "dirty",
-            rowVersion: action.serverRowVersion, // fresh version → next save wins
-            pendingOptionId: q.pendingOptionId ?? q.optionId,
-            serverOptionId: null,
-            serverRowVersion: 0,
-            errorMessage: null,
+            ...q, status: "saved", pendingOptionId: null, errorMessage: null,
           },
         },
       };
