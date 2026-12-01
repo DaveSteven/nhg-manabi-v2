@@ -42,7 +42,10 @@ const session = (state = "in_progress", unitState = "pending") => ({
 });
 
 beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  window.localStorage.clear(); // unmount mid-save leaves a retry record
+});
 afterAll(() => server.close());
 
 interface Spy { drafts: any[]; submits: any[]; feedbackCalls: string[] }
@@ -97,6 +100,30 @@ function mount() {
 }
 
 describe("统一反馈 practice", () => {
+  it("after the session ended marks the correct option and the wrong choice", async () => {
+    setup({ state: "completed" });
+    // completed topic sessions redirect to /results; others are reviewed here
+    server.use(http.get("*/api/practice/sessions/s-1", () => HttpResponse.json(
+      { ...session("completed", "submitted"), config: { requested_units: [] } })));
+    mount();
+    const row = (name: RegExp) => screen.getByRole("radio", { name }).closest("label")!;
+    await waitFor(() => expect(row(/q1 选项 b/)).toHaveClass("option-correct"));
+    expect(row(/q1 选项 b/)).toHaveTextContent("正确答案");
+    expect(row(/q1 选项 a/)).toHaveClass("option-wrong");
+    expect(row(/q1 选项 a/)).toHaveTextContent("你的答案");
+  });
+
+  it("shows no answer marks before the final submit", async () => {
+    const spy = setup();
+    const user = userEvent.setup();
+    mount();
+    await screen.findByText(/第 1–2 \/ 3 题/);
+    await user.click(screen.getByRole("radio", { name: "q1 选项 a" }));
+    expect(screen.queryByText(/正确答案|你的答案/)).not.toBeInTheDocument();
+    // let this test's autosave finish so it cannot spill into the next one
+    await waitFor(() => expect(spy.drafts).toHaveLength(1), { timeout: 2000 });
+  });
+
   it("shows ALL questions of a real group; 下一组 moves between units — never 提交 — and never judges or asks for feedback", async () => {
     const spy = setup();
     const user = userEvent.setup();
@@ -139,11 +166,12 @@ describe("统一反馈 practice", () => {
     expect(await screen.findByText(/第 3 \/ 3 题/)).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "q3 选项 b" })).toBeChecked();
 
-    await waitFor(() => expect(spy.drafts.length).toBeGreaterThanOrEqual(2));
-    const q3 = spy.drafts.find((d) => d.question_id === "q3");
-    expect(q3).toMatchObject({ su: "su-2", chosen_option_id: "q3-b" });
-    const q1Last = [...spy.drafts].reverse().find((d) => d.question_id === "q1");
-    expect(q1Last).toMatchObject({ su: "su-1", chosen_option_id: "q1-b" });
+    const last = (qid: string) =>
+      [...spy.drafts].reverse().find((d) => d.question_id === qid);
+    await waitFor(() => {
+      expect(last("q3")).toMatchObject({ su: "su-2", chosen_option_id: "q3-b" });
+      expect(last("q1")).toMatchObject({ su: "su-1", chosen_option_id: "q1-b" });
+    }, { timeout: 2000 });
     expect(spy.submits).toHaveLength(0);
   });
 

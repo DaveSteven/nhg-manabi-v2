@@ -19,6 +19,10 @@ test("quick practice: explanation appears only after submitting the unit", async
   await page.getByRole("button", { name: /^提交/ }).click();
   await expect(page.getByText(/解析：/).filter({ visible: true }).first()).toBeVisible();
   await expect(groups.filter({ visible: true }).getByRole("radio").first()).toBeDisabled();
+  // Every submitted question names its correct option, right or wrong.
+  await expect(page.getByText("正确答案").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("正确答案")).toHaveCount(2);
+  await expect(page.getByText("你的答案")).toHaveCount(2);
   // Fully answered: no "unanswered" confirmation was needed.
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

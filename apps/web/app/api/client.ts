@@ -6,6 +6,8 @@ export interface ApiRequest {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
+  /** Let the request finish even if the page is unloading (small writes). */
+  keepalive?: boolean;
 }
 
 /**
@@ -55,6 +57,7 @@ export async function apiFetch(path: string, request: ApiRequest = {}): Promise<
       method: request.method ?? "GET",
       headers,
       body: request.body !== undefined ? JSON.stringify(request.body) : undefined,
+      keepalive: request.keepalive,
     }, request.signal);
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;

@@ -19,6 +19,7 @@ import { outlineUnitLabel, quickPracticeCopy, topicPracticeNavCopy } from "./qui
 import { ReadingSizeControl } from "../reading/ReadingSizeControl";
 import { PracticeBreadcrumb } from "./PracticeBreadcrumb";
 import { FeedbackView } from "./FeedbackView";
+import { PracticeOptions } from "./PracticeOptions";
 import { UnifiedPracticeView } from "./UnifiedPractice";
 import { DraftConflictDialog, UnansweredConfirmDialog } from "./SubmitDialogs";
 import { clearSessionPendingRetries, restorePendingRetries } from "./pendingRetries";
@@ -436,8 +437,6 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
             const qState = manager.state.questions[q.id];
             const selected = qState
               ? (qState.pendingOptionId ?? qState.optionId) : null;
-            const answeredCorrect = feedback.data?.questions
-              .find((x) => x.question_id === q.id)?.is_correct === true;
             return (
               <li key={q.id} data-question-id={q.id} className="question-card card">
                 <fieldset className="question-fieldset" disabled={unitSubmitted}>
@@ -455,17 +454,12 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
                       <RichText value={q.prompt} slotIds={vm.slotIds} />
                     </div>
                   ) : null}
-                  <div role="radiogroup" aria-label={`第 ${q.printedNumber ?? q.position} 题选项`}>
-                    {q.options.map((o) => (
-                      <label key={o.id} lang="ja"
-                             className={`option-row${selected === o.id ? " option-selected" : ""}${selected === o.id && answeredCorrect ? " option-correct" : ""}`}>
-                        <input type="radio" name={`q-${q.id}`} value={o.id}
-                               checked={selected === o.id}
-                               onChange={() => manager.select(q.id, o.id)} />
-                        <RichText value={o.content} slotIds={vm.slotIds} />
-                      </label>
-                    ))}
-                  </div>
+                  <PracticeOptions name={`q-${q.id}`}
+                    label={`第 ${q.printedNumber ?? q.position} 题选项`}
+                    options={q.options} slotIds={vm.slotIds}
+                    selected={selected}
+                    result={feedback.data?.questions.find((x) => x.question_id === q.id)}
+                    onSelect={(optionId) => manager.select(q.id, optionId)} />
                 </fieldset>
                 {feedback.data
                   ? <FeedbackView feedback={feedback.data} questionId={q.id} />

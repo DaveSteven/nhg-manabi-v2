@@ -250,6 +250,7 @@ export function ExamPhaseBody({ sessionId, state, phase, content, drafts,
       chosen_option_id: manager.displayValue(q.qid) || null,
     }))),
     onSuccess: (next) => {
+      manager.markSubmitted(flat.map((q) => q.qid));
       clearSessionPendingRetries(sessionId);
       setConfirming(false);
       queryClient.setQueryData(["mock", "state", sessionId], next);

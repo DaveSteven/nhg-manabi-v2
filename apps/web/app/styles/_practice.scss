@@ -73,6 +73,8 @@
   padding: 0;
 
   &:disabled { opacity: 0.75; }
+  // revealed answers must stay fully legible on the locked question
+  &:disabled:has(.option-correct) { opacity: 1; }
 
   legend {
     font-size: var(--text-question);
@@ -105,6 +107,12 @@
   &:has(input[type="radio"]:checked) {
     border-color: var(--color-primary);
     background: var(--color-primary-soft);
+  }
+
+  &.option-wrong,
+  &.option-wrong:has(input[type="radio"]:checked) {
+    border-color: var(--color-danger);
+    background: #f9e9e8;
   }
 
   input[type="radio"] {

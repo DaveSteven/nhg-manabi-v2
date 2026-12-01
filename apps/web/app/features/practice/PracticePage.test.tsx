@@ -62,7 +62,10 @@ const createdSession = {
 };
 
 beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  window.localStorage.clear(); // unmount mid-save leaves a retry record
+});
 afterAll(() => server.close());
 
 function useSessionHandlers(opts: { draftRowVersion?: number } = {}) {
@@ -100,6 +103,37 @@ function useSessionHandlers(opts: { draftRowVersion?: number } = {}) {
 }
 
 describe("PracticePage", () => {
+  it("after submit marks the correct option and the wrong choice, also for unanswered", async () => {
+    server.use(
+      http.get("*/api/practice/sessions/s-1", () => HttpResponse.json({
+        ...SESSION, units: [{ ...SESSION.units[0], state: "submitted", submitted_at: "x" }],
+      })),
+      http.get("*/api/releases/r-1/units/u-1", () => HttpResponse.json(PUBLIC_UNIT)),
+      // the stored draft lags behind what was actually submitted
+      http.get("*/api/practice/sessions/s-1/drafts", () => HttpResponse.json({ drafts: [
+        { session_unit_id: "su-1", unit_id: "u-1", unit_position: 1, question_id: "q1",
+          chosen_option_id: "o1", row_version: 1, updated_at: "x" }] })),
+      http.get("*/api/practice/sessions/s-1/units/su-1/feedback", () => HttpResponse.json({
+        ...FEEDBACK, questions: [
+          { ...FEEDBACK.questions[0], chosen_option_id: "o2", correct_option_id: "o1", is_correct: false },
+          FEEDBACK.questions[1]],
+      })),
+    );
+    renderRoutes([{ path: "study", children: [
+      { path: "practice/:sessionId", element: <PracticePage sessionId="s-1" /> },
+    ] }], "/study/practice/s-1");
+    const row = (name: RegExp) => screen.getByRole("radio", { name }).closest("label")!;
+    await waitFor(() => expect(row(/选项 o1/)).toHaveClass("option-correct"));
+    expect(row(/选项 o1/)).toHaveTextContent("正确答案");
+    expect(row(/选项 o1/)).not.toHaveTextContent("你的答案");
+    expect(row(/选项 o2/)).toHaveClass("option-wrong");
+    expect(row(/选项 o2/)).toHaveTextContent("你的答案");
+    await waitFor(() => expect(screen.getByRole("radio", { name: /选项 o2/ })).toBeChecked());
+    expect(row(/选项 o3/)).not.toHaveTextContent(/答案/);
+    expect(row(/选项 q2-1/)).toHaveTextContent("正确答案");
+    expect(screen.queryAllByText("你的答案")).toHaveLength(1);
+  });
+
   it("names a single-question paper exercise as a question, including its next step", async () => {
     const single = { ...PUBLIC_UNIT, label: "组1", questions: [PUBLIC_UNIT.questions[0]] };
     const second = { ...single, id: "u-2", label: "组2", position: 2 };
@@ -466,7 +500,8 @@ describe("PracticePage · quick_practice", () => {
     await screen.findByRole("heading", { name: "問題1-3" });
     // submitted choices shown from the gated feedback payload (the only
     // legal source — quick sessions have no drafts); no lock badge
-    expect(await screen.findByRole("radio", { name: "选项 o1" }))
+    // after submit the option also carries its answer marks in its name
+    expect(await screen.findByRole("radio", { name: /^选项 o1.*你的答案.*正确答案/ }))
       .toBeChecked();
     expect(screen.getByText("正确")).toBeInTheDocument();
     expect(screen.queryByText(/已提交锁定/)).not.toBeInTheDocument();

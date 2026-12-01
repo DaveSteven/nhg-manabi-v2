@@ -2,6 +2,8 @@
 
 最后更新：2026-12-01
 
+2026-12-01：修复首轮评审的 F1、F2：提交后选项上标注「正确答案 / 你的答案」；选择后立即刷新、离开或切到后台时草稿立即发送。web 409 tests、类型检查、构建、Playwright 36 passed。部署状态见 `2026-12-01-answer-marks-and-draft-flush.md`；其余评审发现未修。
+
 2026-12-01：学生端接入 Playwright（Chromium/WebKit，桌面与手机模拟，28 passed），并做首轮视觉评审。发现待修：即时反馈答错不显示正确答案、选择后 0.8 秒内离开丢草稿、答案分布页窄屏溢出、原文面板标题竖排、次要文字对比度不足等；**均未修复**。真机、Firefox、模考流程未覆盖，未部署。详见 `2026-12-01-playwright-and-visual-review.md`。
 
 2026-11-29 线上状态：`develop` 提交 `ce2ea0c` 已部署到 `ssh manabi` 的 v2（API 与 web/admin）；迁移到 `0022_dialogues`，两篇经用户确认的样例已公开，试卷练习单题文案已包含。公网与容器冒烟通过，登录后会话页面及真机视觉待验；未合并 `main`。详见 `2026-11-29-production-deploy.md`。

@@ -82,7 +82,7 @@ export function saveDraft(sessionId: string, input: SaveDraftInput,
                           signal?: AbortSignal): Promise<DraftSaveResult> {
   return apiFetch(
     `/api/practice/sessions/${encodeURIComponent(sessionId)}/units/${encodeURIComponent(input.session_unit_id)}/drafts`,
-    { method: "PUT",
+    { method: "PUT", keepalive: true,
       body: { question_id: input.question_id,
               chosen_option_id: input.chosen_option_id,
               expected_row_version: input.expected_row_version },

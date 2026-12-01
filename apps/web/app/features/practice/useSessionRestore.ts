@@ -48,5 +48,7 @@ export function useSessionRestore(sessionId: string | undefined) {
     enabled: sessionId !== undefined,
     retry: 0,
     staleTime: 0,
+    // Returning to a practice must never start from cached (older) drafts.
+    gcTime: 0,
   });
 }

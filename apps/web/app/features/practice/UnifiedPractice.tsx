@@ -14,6 +14,7 @@ import type { SessionBundle } from "./useSessionRestore";
 import { useDraftManager } from "./useDraftManager";
 import { useFeedback } from "./useFeedback";
 import { FeedbackView } from "./FeedbackView";
+import { PracticeOptions } from "./PracticeOptions";
 import { PracticeBreadcrumb } from "./PracticeBreadcrumb";
 import { DraftConflictDialog, UnansweredConfirmDialog } from "./SubmitDialogs";
 import { clearSessionPendingRetries, restorePendingRetries } from "./pendingRetries";
@@ -132,12 +133,14 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
   const [confirming, setConfirming] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const { markSubmitted } = manager;
   const goResults = useCallback(() => {
+    markSubmitted(flat.map((f) => f.qid));
     clearSessionPendingRetries(sessionId);
     void queryClient.invalidateQueries({ queryKey: ["session", "current"] });
     void queryClient.invalidateQueries({ queryKey: ["session-bundle", sessionId] });
     navigate(`/study/practice/${encodeURIComponent(sessionId)}/results`);
-  }, [navigate, queryClient, sessionId]);
+  }, [flat, markSubmitted, navigate, queryClient, sessionId]);
 
   const finalSubmit = useMutation<FinishResponse, ApiError, void>({
     mutationFn: () => submitSession(sessionId, flat.map((f) => ({
@@ -287,7 +290,6 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
             const qState = manager.state.questions[question.id];
             const selected = qState ? (qState.pendingOptionId ?? qState.optionId) : null;
             const fq = feedback.data?.questions.find((x) => x.question_id === question.id);
-            const answeredCorrect = fq?.is_correct === true;
             return (
               <li key={question.id} data-question-id={question.id} className="question-card card">
                 <fieldset className="question-fieldset" disabled={ended}>
@@ -304,18 +306,12 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
                       <RichText value={question.prompt} slotIds={vm.slotIds} />
                     </div>
                   ) : null}
-                  <div role="radiogroup"
-                       aria-label={`第 ${displayNo(question)} 题选项`}>
-                    {question.options.map((o) => (
-                      <label key={o.id} lang="ja"
-                             className={`option-row${selected === o.id ? " option-selected" : ""}${selected === o.id && answeredCorrect ? " option-correct" : ""}`}>
-                        <input type="radio" name={`q-${question.id}`} value={o.id}
-                               checked={selected === o.id}
-                               onChange={() => manager.select(question.id, o.id)} />
-                        <RichText value={o.content} slotIds={vm.slotIds} />
-                      </label>
-                    ))}
-                  </div>
+                  <PracticeOptions name={`q-${question.id}`}
+                    label={`第 ${displayNo(question)} 题选项`}
+                    options={question.options} slotIds={vm.slotIds}
+                    selected={selected}
+                    result={ended ? fq : undefined}
+                    onSelect={(optionId) => manager.select(question.id, optionId)} />
                 </fieldset>
                 {ended && feedback.data
                   ? <FeedbackView feedback={feedback.data} questionId={question.id} />

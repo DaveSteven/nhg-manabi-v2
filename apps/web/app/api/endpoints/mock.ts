@@ -59,7 +59,7 @@ export function saveMockDraft(sessionId: string, input: SaveDraftInput,
                               signal?: AbortSignal): Promise<DraftSaveResult> {
   return apiFetch(
     `/api/mock-exams/${enc(sessionId)}/units/${enc(input.session_unit_id)}/drafts`,
-    { method: "PUT", signal,
+    { method: "PUT", signal, keepalive: true,
       body: { question_id: input.question_id,
               chosen_option_id: input.chosen_option_id,
               expected_row_version: input.expected_row_version } })

@@ -32,6 +32,7 @@
 
 ### 高（行为与规范不符）
 
+- （F1、F2 已于同日修复，见 `2026-12-01-answer-marks-and-draft-flush.md`）
 - **F1 即时反馈答错时不显示正确答案**。词汇外的完形、读解、听力截图中只有「✗ 错误」和解析，选项上没有正确项标记。`PracticePage.tsx` 只在答对时加 `option-correct`，`FeedbackView.tsx` 不读 `correct_option_id`（接口 DTO 有该字段）。与 `quick-practice.md`「就地展示对/错/未答、正确答案」和状态矩阵不符。专项结果页（`ReviewQuestion`）显示正常，可复用其标注方式。
 - **F2 选择后 0.8 秒内离开会丢草稿**。`useDraftManager` 防抖 800ms，卸载时只清定时器；`flushPending` 无任何调用方，也无 `pagehide` 处理。刷新和站内导航均复现（chromium-desktop，专项统一反馈）。属可靠性问题，非视觉。
 
