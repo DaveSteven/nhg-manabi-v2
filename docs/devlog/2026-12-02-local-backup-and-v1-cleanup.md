@@ -22,5 +22,5 @@
 ## 剩余
 
 - 仍无自动异地备份。
-- `/etc/nginx/sites-available/` 里仍有两份指向 `/opt/nhg-manabi` 的旧 V1 站点文件（未启用，未删，不影响运行）。
+- 追加：用户确认后，已删除 `/etc/nginx/sites-available/` 里两份未启用的 V1 站点文件（副本留在服务器 `/opt/nhg-manabi-v2/backups/nginx-v1-sites/`）；启用站点是指向 v2 的软链，`nginx -t` 与公网 200 正常。
 - 服务器上旧 v2 镜像（`b98434a`、`d4588c8`、`ce2ea0c`）保留作回滚用。
