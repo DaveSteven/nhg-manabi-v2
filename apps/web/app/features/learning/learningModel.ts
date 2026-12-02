@@ -17,7 +17,9 @@ export const SUBJECT_LABEL: Record<LearningSubject, string> = {
 
 /** “—” when there is nothing to divide — never a fake 0% (business-rules). */
 export function formatPercent(ratio: number | null): string {
-  return ratio === null ? "—" : `${Math.round(ratio * 100)}%`;
+  if (ratio === null) return "—";
+  if (ratio > 0 && ratio < 0.005) return "<1%";
+  return `${Math.round(ratio * 100)}%`;
 }
 
 export const RECORD_FILTERS = [

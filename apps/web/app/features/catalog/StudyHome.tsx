@@ -97,6 +97,24 @@ function continueExamTitle(session: PracticeSession,
   return exam ? `${exam.level} · ${exam.year}年${exam.month}月试卷` : null;
 }
 
+const SUBJECT_ZH: Record<string, string> = {
+  kanji: "汉字", vocabulary: "词汇", grammar: "文法",
+};
+
+/** Level / kind first (home-page spec §6.3): topic and supplementary
+ * sessions carry their own level in `config`; exam sessions use the
+ * published catalog entry. */
+function continueTitle(session: PracticeSession,
+                       exams: ExamSummary[]): string {
+  const { topic, supplementary } = session.config;
+  if (topic) return `${topic.level} · 专项练习`;
+  if (supplementary) {
+    return `${supplementary.level} · ${SUBJECT_ZH[supplementary.subject] ?? ""}`
+      + `扩展练习 · 第 ${supplementary.lesson} 课`;
+  }
+  return continueExamTitle(session, exams) ?? "进行中的练习";
+}
+
 function PlayIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -111,13 +129,18 @@ function ContinueSessionCard({ state, exams }: {
 }) {
   if (state.kind !== "active") return null;
   const session = state.session;
-  const title = continueExamTitle(session, exams) ?? "进行中的练习";
+  const title = continueTitle(session, exams);
+  const total = session.units.length;
+  const done = session.units.filter((u) => u.state === "submitted").length;
   return (
     <section className="card continue-card" aria-label="继续上次练习">
       <span className="continue-icon" aria-hidden="true"><PlayIcon /></span>
       <div className="continue-info">
         <p className="continue-eyebrow">继续上次练习</p>
         <h2>{title}</h2>
+        {total > 1 ? (
+          <p className="continue-progress">已完成 {done} / {total}</p>
+        ) : null}
       </div>
       <ButtonLink variant="primary"
             to={`/study/practice/${encodeURIComponent(session.id)}`}>

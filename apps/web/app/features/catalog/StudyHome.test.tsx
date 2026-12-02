@@ -100,6 +100,18 @@ describe("StudyHome", () => {
     expect(screen.getByText("N2 · 2024年12月试卷")).toBeInTheDocument();
   });
 
+  it("labels a topic session by level and shows submitted progress", async () => {
+    server.use(http.get(`*/api/practice/sessions/current`, () =>
+      HttpResponse.json({ ...session, config: {
+        requested_units: [],
+        topic: { kind: "topic", level: "N2", question_type_id: "q",
+                 requested_count: 2, selection: "smart" } } })));
+    renderHome();
+    await screen.findByRole("region", { name: "继续上次练习" });
+    expect(screen.getByText("N2 · 专项练习")).toBeInTheDocument();
+    expect(screen.getByText("已完成 1 / 2")).toBeInTheDocument();
+  });
+
   it("quietly omits the continue card when no session is active (404 is not an error)", async () => {
     renderHome();
     await screen.findByRole("region", { name: "专项练习入口" });

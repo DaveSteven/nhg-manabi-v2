@@ -60,8 +60,8 @@ JLPT GO 2.0 是面向 JLPT 备考学习者的现代数字学习平台。
 
 | Token | 色值 | 用途 |
 |---|---|---|
-| `--color-text-secondary` | `#706B70` | 次要信息 |
-| `--color-text-muted` | `#88838A` | 辅助说明 |
+| `--color-text-secondary` | `#58535A` | 次要信息 |
+| `--color-text-muted` | `#66616A` | 辅助说明 |
 | `--color-border` | `#E8E3DF` | 轻量分隔线 |
 | `--color-surface-subtle` | `#F4F1ED` | 图标底色、次级容器 |
 
@@ -560,8 +560,8 @@ Figma 必须提供以下组件状态：
   --color-primary-soft: #F6E8EC;
 
   /* Neutral */
-  --color-text-secondary: #706B70;
-  --color-text-muted: #88838A;
+  --color-text-secondary: #58535A;
+  --color-text-muted: #66616A;
   --color-border: #E8E3DF;
   --color-surface-subtle: #F4F1ED;
 

@@ -595,3 +595,17 @@
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
+
+.continue-progress {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+/* 首页标题窄屏单行（design-system §7.2）：随视口缩小而不换行 */
+.home-header h1 { font-size: min(var(--text-h1), 6.6vw); }
+
+/* 大题胶囊里的「問題N」不折行，题型名先收缩 */
+.layer-toggle .layer-label { white-space: nowrap; flex-shrink: 0; }
+.layer-toggle .layer-type { min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }

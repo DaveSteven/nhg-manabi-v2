@@ -70,6 +70,7 @@ describe("LearningView", () => {
     expect(formatPercent(null)).toBe("—");
     expect(formatPercent(0)).toBe("0%");
     expect(formatPercent(0.6667)).toBe("67%");
+    expect(formatPercent(4 / 3266)).toBe("<1%");
   });
 
   it("overview: an empty account shows guidance, not fake zeros", async () => {
