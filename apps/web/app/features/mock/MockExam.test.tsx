@@ -148,6 +148,31 @@ describe("Exam Mode", () => {
     expect(sheet.closest(".sheet-root")).not.toHaveClass("is-open");
   });
 
+  it("listening confirm page shows the full phase time and does not tick before the click (ADR-0024)", async () => {
+    authStore.setSession("tok", USER);
+    setup();
+    const listening = state({
+      phases: [
+        { ...state().phases[0], status: "closed" },
+        { ...state().phases[1], status: "active", duration_seconds: 3000,
+          started_at: "x", expires_at: new Date(Date.now() + 2995_000).toISOString(),
+          remaining_seconds: 2995 }],
+      active_phase_id: "p2" });
+    server.use(
+      http.get("*/api/mock-exams/m-1", () => HttpResponse.json(listening)),
+      http.get("*/api/mock-exams/m-1/content", () => HttpResponse.json({
+        ...CONTENT, phase_id: "p2",
+        phase_audio: { asset_id: "a1", state: "idle", position_ms: 0, duration_ms: 2400000 } })),
+    );
+    renderExam();
+    const facts = await screen.findByText("本阶段剩余");
+    const cell = facts.parentElement!.querySelector("dd")!;
+    // the server already reports 49:55 left, but nothing runs until confirmation:
+    // the panel must show the full 50:00 and stay there
+    expect(cell.textContent).toBe("50:00");
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(cell.textContent).toBe("50:00");
+  });
   it("the status-bar clock actually runs (no freezing on re-render)", async () => {
     authStore.setSession("tok", USER);
     setup();

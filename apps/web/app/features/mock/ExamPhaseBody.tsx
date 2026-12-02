@@ -296,7 +296,7 @@ export function ExamPhaseBody({ sessionId, state, phase, content, drafts,
         </div>
       ) : null}
       {needsConfirm && phaseAudio ? (
-        <ListeningConfirm title={phase.title} remaining={remaining}
+        <ListeningConfirm title={phase.title} remaining={phase.duration_seconds}
                           audioMs={phaseAudio.duration_ms} questions={flat.length}
                           onConfirm={confirmStart} />
       ) : (<>
