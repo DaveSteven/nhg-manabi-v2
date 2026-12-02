@@ -2,7 +2,6 @@
 import io
 import urllib.error
 
-import pytest
 
 from app import emailer, env_file
 

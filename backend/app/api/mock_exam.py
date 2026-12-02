@@ -542,7 +542,7 @@ def abandon_mock_exam(session_id: uuid.UUID,
     """Give the exam up (no score). Submitted phases keep their answers.
     Idempotent for an already abandoned exam; a completed one cannot be."""
     with get_engine().begin() as conn:
-        sess = _owned_advanced(conn, session_id, user_id)
+        _owned_advanced(conn, session_id, user_id)  # ownership/expiry check
         cur = conn.execute(text(
             "SELECT state FROM study_sessions WHERE id = :s"),
             {"s": session_id}).scalar()

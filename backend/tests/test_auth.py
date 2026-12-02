@@ -1,5 +1,4 @@
 """M2 Task 03 tests: minimal user identity boundary (app/auth.py)."""
-import os
 from uuid import uuid4
 
 import pytest
@@ -42,7 +41,7 @@ def test_dev_test_mode_rejects_unlisted_token(monkeypatch):
 
 
 def test_dev_test_mode_rejects_missing_or_malformed_header(monkeypatch):
-    for header in (None, "Basic abc", f"bearer-not-a-uuid"):
+    for header in (None, "Basic abc", "bearer-not-a-uuid"):
         with pytest.raises(Exception) as exc:
             resolve(monkeypatch, header=header, AUTH_MODE="dev_test",
                     APP_ENV=None, DEV_TEST_USER_IDS=USER_A)

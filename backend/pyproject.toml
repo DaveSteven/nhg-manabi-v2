@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "httpx>=0.27,<1"]
+dev = ["pytest>=8,<10", "httpx>=0.27,<1", "ruff>=0.6,<1"]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -26,3 +26,26 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# 静态检查（只开会抓真实缺陷的规则；风格类规则不启用，避免大面积无意义改动）
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = [
+  "B008",  # FastAPI 的 Depends()/Query() 默认参数是框架约定，不是缺陷
+  "E741",  # 变量名 l：纯风格
+  "E731", "E702",  # lambda 赋值、分号：纯风格
+  "B904",  # raise ... from：现有 HTTPException 转换写法统一，暂不改
+  "B905",  # zip(strict=)：需逐处确认长度一致，另行处理
+  "B007", "B017",  # 未用循环变量、宽泛 assertRaises：多在测试里，暂不改
+]
+
+[tool.ruff.lint.per-file-ignores]
+# pytest fixture 通过 import 引入再作为参数使用，会被误报为重定义
+"tests/*" = ["F811"]
+# 闭包只在所属循环迭代内被调用，不会晚绑定出错
+"app/media_sync.py" = ["B023"]
+"tests/test_playback_compatibility.py" = ["B023"]

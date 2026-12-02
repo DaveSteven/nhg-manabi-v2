@@ -50,3 +50,7 @@ N2 的 **41 显式材料组 + 47 独立单题 → 88 Unit**；真实样本资料
 - `pnpm test:e2e`：独立库 `<DB>_pw` 每次重建（合成数据），API 8031、前端 5199；Chromium / WebKit × 桌面 / 手机模拟。报告在 `apps/web/e2e/.artifacts/report`。
 - `pnpm --filter web review:shots`：把开发库复制到 `<DB>_review`，用真实内容生成多视口截图供人工评审；产物含题库内容，不得提交。
 - 尚未覆盖：严格模考、注册与找回密码、管理端、Firefox、真机与听感、生产构建产物、慢网与断网。手机项目是模拟，不能代替真机验收。
+
+## 后端静态检查（ruff，2026-12-02）
+
+`cd backend && .venv/bin/ruff check app tests alembic`（`pip install -e ".[dev]"` 会装 ruff）。配置在 `backend/pyproject.toml`，只启用 pyflakes（F）、bugbear（B）和少量 E 规则，即会抓真实缺陷的那部分；风格类规则不启用，被有意忽略的规则与理由写在配置注释里。`alembic/versions` 与仓库根 `scripts/` 不在检查范围。尚未接入 CI 或提交钩子，也没有 mypy。

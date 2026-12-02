@@ -13,7 +13,7 @@ from app.importer.errors import ChecksumError, PackageReadError, StagingError, V
 from app.importer.hashing import compute_content_hash
 from app.importer.reader import load_archive
 from app.importer.validator import validate_package
-from importer_fixture import build_manifest, make_provenance, make_records, write_zip
+from importer_fixture import make_provenance, make_records, write_zip
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 requires_db = pytest.mark.skipif(
@@ -89,7 +89,6 @@ def test_reader_rejects_tampered_file(tmp_path):
     path = tmp_path / "pkg.zip"
     write_zip(records, provenance, path)
     # Rebuild zip with modified content but original manifest checksums.
-    import hashlib
     import zipfile
     tampered = tmp_path / "tampered.zip"
     with zipfile.ZipFile(path) as src, zipfile.ZipFile(tampered, "w") as dst:

@@ -185,7 +185,6 @@ def validate_package(package: CanonicalPackage) -> ValidationResult:
         vr.error("exam_id", f"{loc}.exam", "exam.id missing")
         return vr
 
-    sections = {r["id"]: r for r in rec["sections.jsonl"]}
     # Real converter emits layers with (exam_id, section=subject); the spec
     # doc's `section_id` field does not exist in current packages.
     sections_by_subject = {(r["exam_id"], r["subject"]): r for r in rec["sections.jsonl"]}

@@ -6,7 +6,6 @@ with agent_verified, unit blocking, published-release immutability.
 
 Runs against the isolated test database (conftest.py).
 """
-import json
 import os
 
 import pytest
@@ -279,7 +278,6 @@ def test_same_timestamp_records_resolve_deterministically(pg_engine,
 
 @requires_db
 def test_agent_pass_does_not_clear_open_issue(pg_engine, staged_and_published):
-    from sqlalchemy import text
     from app.review_sync import sync_agent_reviews
 
     # Agent flags Q1 needs_review — a trackable issue is raised.
@@ -311,7 +309,6 @@ def test_agent_pass_does_not_clear_open_issue(pg_engine, staged_and_published):
 
 @requires_db
 def test_valid_recheck_resolves_specified_issue(pg_engine, staged_and_published):
-    from sqlalchemy import text
     from app.review_state import open_issues, resolve_issue_engine
     from app.review_sync import build_review_input, sync_agent_reviews
 

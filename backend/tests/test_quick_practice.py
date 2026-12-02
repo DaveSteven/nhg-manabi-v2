@@ -72,8 +72,7 @@ def test_practice_status_own_history_only(pg_engine, published_release,
     suid = unit_id_map(s1)[CLOZE_UNIT]
     submit(client, USER_A, s1["id"], suid,
            [(Q1, Q1 + "-o2"), (Q2, Q2 + "-o1")])
-    s2 = create(client, USER_A, published_release, [SINGLE_UNIT]).json()
-    suid2 = unit_id_map(s2)[SINGLE_UNIT]
+    create(client, USER_A, published_release, [SINGLE_UNIT])
     # USER_B submits nothing; USER_A has CLOZE done, SINGLE pending
 
     r = client.get(f"/api/exams/{s1['units'][0]['exam_id']}/practice-status",

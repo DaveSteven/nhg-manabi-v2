@@ -1,5 +1,4 @@
 """IP-level auth rate limiting (ADR-0038). No database needed."""
-import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 

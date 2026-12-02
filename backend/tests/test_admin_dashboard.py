@@ -2,7 +2,7 @@
 import pytest
 import sqlalchemy as sa
 
-from conftest import CLOZE_UNIT, SINGLE_UNIT
+from conftest import SINGLE_UNIT
 from test_quick_practice import create_quick
 from test_topic_practice import (Q1, Q2, QS, USER_A, USER_B, auth, create,
                                  make_client, requires_db, submit)
@@ -136,7 +136,7 @@ def test_review_session_is_not_double_counted_and_unfinished_alert(
 @requires_db
 def test_inactive_disabled_and_excluded_users_are_left_out(
         pg_engine, published_release, monkeypatch):
-    client = make_client(monkeypatch, pg_engine)
+    make_client(monkeypatch, pg_engine)
     add_user(pg_engine, USER_A, "a@dash.test")
     add_user(pg_engine, USER_B, "tester@dash.test", activated=True)
     add_user(pg_engine, "cccccccc-cccc-cccc-cccc-cccccccccccc", "c@dash.test",

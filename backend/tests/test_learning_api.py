@@ -9,10 +9,9 @@ QS -o3). The exam is published, so the level has 3 practicable questions.
 import os
 
 import pytest
-import sqlalchemy as sa
 
-from conftest import CLOZE_UNIT, SINGLE_UNIT
-from test_topic_practice import (Q1, Q2, QS, USER_A, USER_B, auth, create,
+from conftest import CLOZE_UNIT
+from test_topic_practice import (Q1, Q2, USER_A, USER_B, auth, create,
                                  make_client, submit)
 
 requires_db = pytest.mark.skipif(

@@ -1,8 +1,6 @@
 """CLI wiring: every subcommand must at least dispatch (regression for the
 confirm-rights NameError found during the first real-content release)."""
-import os
 
-import pytest
 
 from conftest import EXAM_ID
 from test_practice_sessions import requires_db

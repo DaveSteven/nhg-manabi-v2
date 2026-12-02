@@ -2,6 +2,8 @@
 
 最后更新：2026-12-02
 
+2026-12-02：后端接入 ruff（F/B 与少量 E 规则），清掉未用 import、未用变量等 20+ 处；`app tests alembic` 检查通过，后端 375 passed + 2 skipped 不变。未接入 CI，无 mypy，`scripts/` 仍有 6 条未处理。未部署（无运行时行为改动，下次部署自然带上）。见 `2026-12-02-ruff.md`。
+
 2026-12-02：用户验收线上通过并确认后，`develop` 快进合并到本地 `main`（`9babab8`，未推送）。上方各条「未合并 `main`」为当时状态。见 `2026-12-02-merge-main.md`。
 
 2026-12-02：服务器备份已一次性手动拷到本机（19 个 dump 校验和一致，非自动异地备份）；V1 残留已从服务器清理（每日失败的 V1 备份 cron、已停容器、数据卷、镜像、`/opt/nhg-manabi` 含 7 GB 素材，磁盘 24→17 GB），公网冒烟通过。「V1 备份 cron 待清理」已完成；自动异地备份仍未做。见 `2026-12-02-local-backup-and-v1-cleanup.md`。
@@ -234,7 +236,7 @@
 
 ## 已知缺口 / 风险
 
-- 未配置 ruff/mypy 等静态检查工具。
+- 后端已配置 ruff（见 `testing-strategy.md`，未接入 CI）；未配置 mypy。
 - 发布快照表无 DB 级不可变约束，靠应用纪律；restricted role 上线前必须补。
 - Layer/Section 关联等 4 处真实数据包与 canonical-schema 草案不一致（见 2026-11-15 importer 日志），文档待修订。
 - 转换器 `SELECTIONS` 硬编码；转换其余约 130 套归档前需改为按 `exams.json` 选择。

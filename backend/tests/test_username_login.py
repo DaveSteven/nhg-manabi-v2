@@ -2,7 +2,7 @@
 (ADR-0029)."""
 import hashlib
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 
 import pytest
 import sqlalchemy as sa

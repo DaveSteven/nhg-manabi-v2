@@ -4,7 +4,7 @@ import uuid
 import pytest
 import sqlalchemy as sa
 
-from conftest import CLOZE_UNIT, SINGLE_UNIT
+from conftest import SINGLE_UNIT
 from test_admin_dashboard import add_user, admin_headers, dash
 from test_quick_practice import create_quick
 from test_topic_practice import (Q1, Q2, QS, USER_A, USER_B, auth, create,
