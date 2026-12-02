@@ -212,7 +212,6 @@
 .mock-banner {
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
-  background: var(--color-primary-soft);
   color: var(--color-ink);
   font-size: 14px;
   .mock-banner-clock { font-weight: 700; font-variant-numeric: tabular-nums; &.tone-warn { color: var(--color-warning); } &.tone-danger { color: var(--color-danger); } }
