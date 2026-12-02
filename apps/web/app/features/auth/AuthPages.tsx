@@ -10,6 +10,7 @@ import {
   resetPassword,
   verifyEmail,
 } from "../../api/endpoints/auth";
+import { ApiError } from "../../api/errors";
 import { authStore } from "./authStore";
 import { Button, ButtonLink } from "../../components/Button";
 
@@ -59,6 +60,13 @@ function FormMessage({ message, kind }: {
 
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
+}
+
+/** Mail endpoints answer uniformly so account existence never leaks; a 429
+ * says nothing about the account, so it is the one error worth showing —
+ * otherwise a throttled user would wait for a mail that was never sent. */
+function rateLimitMessage(err: unknown): string | null {
+  return err instanceof ApiError && err.status === 429 ? err.message : null;
 }
 
 export function LoginPage() {
@@ -243,35 +251,42 @@ function ResendLink({ email }: { email: string | null }) {
   const [value, setValue] = useState(email ?? "");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [limited, setLimited] = useState<string | null>(null);
+  const resend = () => {
+    setBusy(true);
+    setLimited(null);
+    resendVerification(value)
+      .then(() => setSent(true))
+      .catch((err) => {
+        const msg = rateLimitMessage(err);
+        if (msg) setLimited(msg); else setSent(true); // uniform response
+      })
+      .finally(() => setBusy(false));
+  };
 
   if (sent) return <span>如果该邮箱存在未激活账户，验证邮件已重新发送。</span>;
   if (!askEmail) {
     return (
-      <button type="button" className="link-button"
-              onClick={() => {
-                setBusy(true);
-                resendVerification(value)
-                  .catch(() => { /* uniform response; nothing to show */ })
-                  .finally(() => { setBusy(false); setSent(true); });
-              }}
-              disabled={busy}>
-        重新发送验证邮件
-      </button>
+      <>
+        <button type="button" className="link-button"
+                onClick={resend} disabled={busy}>
+          重新发送验证邮件
+        </button>
+        {limited ? <span role="alert" className="field-error">{limited}</span> : null}
+      </>
     );
   }
   return (
     <form className="auth-form" onSubmit={(e) => {
       e.preventDefault();
-      setBusy(true);
-      resendVerification(value)
-        .catch(() => { /* uniform response */ })
-        .finally(() => { setBusy(false); setSent(true); });
+      resend();
     }}>
       <label>
         邮箱
         <input type="email" required value={value}
                onChange={(e) => setValue(e.target.value)} />
       </label>
+      <FieldError message={limited} />
       <Button variant="secondary" type="submit" loading={busy}>
         重新发送验证邮件
       </Button>
@@ -283,14 +298,23 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [limited, setLimited] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setLimited(null);
     try {
       await forgotPassword(email);
-    } catch {
-      // uniform response; treat send failure as "sent" to avoid leaks
+    } catch (err) {
+      // uniform response; treat send failure as "sent" to avoid leaks —
+      // except being throttled, which says nothing about the account.
+      const msg = rateLimitMessage(err);
+      if (msg) {
+        setLimited(msg);
+        setBusy(false);
+        return;
+      }
     }
     setBusy(false);
     setSent(true);
@@ -310,6 +334,7 @@ export function ForgotPasswordPage() {
                    onChange={(e) => setEmail(e.target.value)}
                    autoComplete="email" />
           </label>
+          <FieldError message={limited} />
           <Button variant="primary" type="submit" loading={busy}>
             发送重置链接
           </Button>

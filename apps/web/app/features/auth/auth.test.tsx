@@ -337,6 +337,19 @@ describe("auth pages", () => {
     expect(await screen.findByText(/重置链接已发送/)).toBeInTheDocument();
   });
 
+  it("forgot-password shows the throttle message instead of a false 'sent'", async () => {
+    const user = userEvent.setup();
+    server.use(http.post(`${ORIGIN}/api/auth/forgot-password`, () =>
+      HttpResponse.json({ detail: "请求过于频繁，请稍后再试" }, { status: 429 })));
+    renderRoutes([{ path: "forgot-password", Component: ForgotPasswordPage }],
+      "/forgot-password");
+    await user.type(screen.getByLabelText(/注册邮箱/), "student@example.com");
+    await user.click(screen.getByRole("button", { name: "发送重置链接" }));
+    expect(await screen.findByRole("alert"))
+      .toHaveTextContent("请求过于频繁，请稍后再试");
+    expect(screen.queryByText(/重置链接已发送/)).not.toBeInTheDocument();
+  });
+
   it("reset-password requires a token and reports success", async () => {
     const user = userEvent.setup();
     renderRoutes([{ path: "reset-password", Component: ResetPasswordPage }],

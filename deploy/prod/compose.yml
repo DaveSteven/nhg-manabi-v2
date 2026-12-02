@@ -35,6 +35,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       MEDIA_STORAGE_DIR: /srv/media
+      # API 端口只绑定 127.0.0.1，仅 nginx 可达；nginx 对每个请求覆盖 X-Real-IP，
+      # 限流据此识别真实客户端（ADR-0038）。
+      TRUST_PROXY_HEADERS: "true"
     ports:
       - "127.0.0.1:8102:8000"
     volumes:

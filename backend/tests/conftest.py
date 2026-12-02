@@ -191,3 +191,12 @@ def published_release(pg_engine, staged_and_published):
     confirm_rights(pg_engine, EXAM_ID, reviewer_id="legal")
     promote_release(pg_engine, release_id, reviewer_id="reviewer-1")
     return release_id
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limit():
+    """IP counters are process-global; never let one test throttle another."""
+    from app import rate_limit
+    rate_limit.reset()
+    yield
+    rate_limit.reset()

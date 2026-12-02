@@ -87,3 +87,4 @@
 - `ADR-0034-reading-size-setting.md`（题目阅读字号三档设置，仅缩放题目内容，本地存储）
 - `ADR-0036-study-area-requires-login.md`（学习区统一登录拦截与全局 401 处理）
 - `ADR-0037-draft-conflicts-resolve-automatically.md`（草稿版本冲突自动处理，不再让用户选择）
+- `ADR-0038-auth-ip-rate-limiting.md`（认证与发信接口按 IP 限流，进程内存、可信代理头可配置）

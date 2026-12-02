@@ -44,6 +44,8 @@ docker compose --env-file .env up -d --build
 - `MAIL_FROM`：发件人（如 `JLPT GO <noreply@example.com>`），生产必配。
 - `APP_BASE_URL`：邮件链接指向的学生端地址（本地默认 `http://localhost:5173`；生产改为正式域名）。
 
+认证限流（ADR-0038）：学生端登录/注册/验证/重置、发邮件类接口与管理端登录按客户端 IP 限流（进程内存，单 uvicorn 进程；重启清零）。`TRUST_PROXY_HEADERS=true` 时用 nginx 注入的 `X-Real-IP`，仅在 API 端口只经反代可达时开启；`RATE_LIMIT_ENABLED=false` 关闭。超限返回 429 + `Retry-After`。
+
 生产部署 checklist 必须包含以上三项；缺 key 的生产部署会让用户收不到验证/重置邮件（服务端日志有 error）。
 
 ## 上线与 V1 迁移计划

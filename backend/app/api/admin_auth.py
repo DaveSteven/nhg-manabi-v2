@@ -4,6 +4,7 @@ from pydantic import BaseModel
 
 from app.admin_auth import (AdminAuthError, _bearer, login, logout,
                             require_admin)
+from app import rate_limit
 from app.db.engine import get_engine
 
 router = APIRouter()
@@ -14,7 +15,8 @@ class LoginBody(BaseModel):
     password: str
 
 
-@router.post("/api/admin/auth/login")
+@router.post("/api/admin/auth/login",
+             dependencies=[Depends(rate_limit.limit_by_ip("admin-login", 10, 300))])
 def admin_login(body: LoginBody) -> dict:
     try:
         return login(get_engine(), body.username.strip().lower(), body.password)

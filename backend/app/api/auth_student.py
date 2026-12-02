@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 from fastapi.security.utils import get_authorization_scheme_param
 
-from app import emailer, student_auth
+from app import emailer, rate_limit, student_auth
 from app.db.engine import get_engine
 
 router = APIRouter()
@@ -80,7 +80,8 @@ def current_session(
     return session
 
 
-@router.post("/api/auth/register")
+@router.post("/api/auth/register",
+             dependencies=[Depends(rate_limit.limit_by_ip("register", 10, 3600))])
 def register(body: RegisterIn) -> dict:
     try:
         token = student_auth.register(get_engine(), body.email, body.password,
@@ -92,7 +93,8 @@ def register(body: RegisterIn) -> dict:
     return {"status": "ok"}
 
 
-@router.post("/api/auth/login")
+@router.post("/api/auth/login",
+             dependencies=[Depends(rate_limit.limit_by_ip("login", 20, 300))])
 def login(body: LoginIn) -> dict:
     try:
         return student_auth.login(
@@ -108,7 +110,8 @@ def logout(authorization: str | None = Header(default=None)) -> dict:
     return {"status": "ok"}
 
 
-@router.post("/api/auth/verify-email")
+@router.post("/api/auth/verify-email",
+             dependencies=[Depends(rate_limit.limit_by_ip("token", 30, 900))])
 def verify_email(body: TokenIn) -> dict:
     try:
         return student_auth.verify_email(get_engine(), body.token)
@@ -117,8 +120,10 @@ def verify_email(body: TokenIn) -> dict:
                             detail="验证链接无效或已过期") from exc
 
 
-@router.post("/api/auth/resend-verification")
+@router.post("/api/auth/resend-verification",
+             dependencies=[Depends(rate_limit.limit_by_ip("mail", 10, 3600))])
 def resend_verification(body: EmailIn) -> dict:
+    rate_limit.limit_target("mail", body.email, 3, 3600)
     token = student_auth.resend_verification(get_engine(), body.email)
     if token is not None:
         subject, text = emailer.verification_email(_base_url(), token)
@@ -126,8 +131,10 @@ def resend_verification(body: EmailIn) -> dict:
     return {"status": "ok"}
 
 
-@router.post("/api/auth/forgot-password")
+@router.post("/api/auth/forgot-password",
+             dependencies=[Depends(rate_limit.limit_by_ip("mail", 10, 3600))])
 def forgot_password(body: EmailIn) -> dict:
+    rate_limit.limit_target("mail", body.email, 3, 3600)
     token = student_auth.forgot_password(get_engine(), body.email)
     if token is not None:
         subject, text = emailer.reset_email(_base_url(), token)
@@ -135,7 +142,8 @@ def forgot_password(body: EmailIn) -> dict:
     return {"status": "ok"}
 
 
-@router.post("/api/auth/reset-password")
+@router.post("/api/auth/reset-password",
+             dependencies=[Depends(rate_limit.limit_by_ip("token", 30, 900))])
 def reset_password(body: ResetIn) -> dict:
     try:
         student_auth.reset_password(get_engine(), body.token, body.password)

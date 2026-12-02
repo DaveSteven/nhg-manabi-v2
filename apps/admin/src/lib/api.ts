@@ -51,6 +51,7 @@ export function describeLoginError(error: unknown): string {
   if (error instanceof AxiosError) {
     const status = error.response?.status
     if (status === 401) return '用户名或密码错误，或账号已被锁定/停用。'
+    if (status === 429) return '尝试次数过多，请稍后再试。'
     if (status === undefined || status >= 500) {
       return '无法连接管理服务，请确认后端已启动后重试。'
     }
