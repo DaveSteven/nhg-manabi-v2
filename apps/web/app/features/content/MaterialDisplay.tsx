@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { VmMaterial, VmUnit } from "./viewModel";
+import type { VmMaterial, VmQuestion, VmUnit } from "./viewModel";
 import { RichText } from "./richtext/RichText";
 
 /**
@@ -69,9 +69,23 @@ export function MaterialDisplay({ unit, materials, onDiagnostic, imageZoom }: {
   );
 }
 
+/** Images attached to one question, shown under its prompt. */
+export function QuestionImages({ images, zoom }: {
+  images: VmQuestion["images"]; zoom?: boolean;
+}) {
+  if (!images?.length) return null;
+  return (
+    <div className="material-images question-images">
+      {images.map((m) => <ImageMaterial key={m.imageAssetId} material={m} zoom={zoom} />)}
+    </div>
+  );
+}
+
 /** Real image material (tables, figures). Click opens the full image so
  * dense tables stay legible on narrow screens; failures are explicit. */
-function ImageMaterial({ material, zoom }: { material: VmMaterial; zoom?: boolean }) {
+function ImageMaterial({ material, zoom }: {
+  material: Pick<VmMaterial, "imageAssetId" | "imageUrl">; zoom?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   if (!material.imageUrl) {

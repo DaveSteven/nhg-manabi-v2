@@ -1,7 +1,7 @@
 import type { FeedbackPayload } from "../../api/dto/practice";
 import { toViewModel } from "../content/toViewModel";
 import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
-import { MaterialDisplay } from "../content/MaterialDisplay";
+import { MaterialDisplay, QuestionImages } from "../content/MaterialDisplay";
 import { RichText } from "../content/richtext/RichText";
 import { AudioDock } from "../content/AudioDock/AudioDock";
 import { Button } from "../../components/Button";
@@ -100,6 +100,7 @@ export function ReviewQuestion({ sessionId, content, active, activeIdx, total, f
                 <RichText value={q.prompt} slotIds={vm.unit.slotIds} />
               </div>
             ) : null}
+            <QuestionImages images={q.images} />
             <ul className="review-options" aria-label="选项">
               {q.options.map((o) => {
                 const chosen = active.chosen_option_id === o.id;

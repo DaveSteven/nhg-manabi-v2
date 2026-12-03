@@ -6,7 +6,7 @@ import { getUnitFeedback } from "../../api/endpoints/sessions";
 import { getExamOutline } from "../../api/endpoints/exams";
 import { toViewModel } from "../content/toViewModel";
 import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
-import { MaterialDisplay } from "../content/MaterialDisplay";
+import { MaterialDisplay, QuestionImages } from "../content/MaterialDisplay";
 import { RichText } from "../content/richtext/RichText";
 import { AudioDock } from "../content/AudioDock/AudioDock";
 import { useSessionRestore, type RestoredUnit } from "./useSessionRestore";
@@ -441,6 +441,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
                       <RichText value={q.prompt} slotIds={vm.slotIds} />
                     </div>
                   ) : null}
+                  <QuestionImages images={q.images} />
                   <PracticeOptions name={`q-${q.id}`}
                     label={`第 ${q.printedNumber ?? q.position} 题选项`}
                     options={q.options} slotIds={vm.slotIds}

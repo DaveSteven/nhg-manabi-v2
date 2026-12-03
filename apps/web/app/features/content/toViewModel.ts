@@ -53,6 +53,12 @@ export function toViewModel(unit: PublicUnit): VmContentUnit {
     printedNumber: q.printed_number,
     prompt: q.prompt,
     slotId: q.slot_id,
+    images: (q.image_asset_ids ?? [])
+      .filter((id) => !unit.materials.some((m) => m.asset_id === id))
+      .map((id) => ({
+        imageAssetId: id,
+        imageUrl: releaseAssetUrl(unit.release_id, id),
+      })),
     options: q.options.map((o) => ({
       id: o.id,
       position: o.position,

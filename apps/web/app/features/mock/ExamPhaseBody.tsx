@@ -6,7 +6,7 @@ import { ApiError } from "../../api/errors";
 import { saveMockDraft, startMockPhaseAudio, submitMockPhase } from "../../api/endpoints/mock";
 import { releaseAssetUrl } from "../../api/endpoints/exams";
 import { Button } from "../../components/Button";
-import { MaterialDisplay } from "../content/MaterialDisplay";
+import { MaterialDisplay, QuestionImages } from "../content/MaterialDisplay";
 import { RichText } from "../content/richtext/RichText";
 import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
 import type { VmContentUnit } from "../content/viewModel";
@@ -407,6 +407,7 @@ function UnitBlock({ unit, noOf, manager, flags, onFlag, onCurrent, current,
                   <RichText value={question.prompt} slotIds={vm.unit.slotIds} />
                 </div>
               ) : null}
+              <QuestionImages images={question.images} zoom />
               <div role="radiogroup" aria-label={`第 ${no} 题选项`}
                    className={`exam-options${optionColumns(question.options, unit.split) === 2 ? " is-grid" : ""}`}>
                 {question.options.map((o) => (

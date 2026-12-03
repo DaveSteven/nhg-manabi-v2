@@ -33,6 +33,8 @@ export const UnitQuestionSchema = z.strictObject({
   slot_id: z.string().nullable(),
   conversion_status: z.string(),
   options: z.array(UnitOptionSchema),
+  /** Images attached to this question; absent when there are none. */
+  image_asset_ids: z.array(z.string()).optional(),
 });
 export type UnitQuestion = z.infer<typeof UnitQuestionSchema>;
 

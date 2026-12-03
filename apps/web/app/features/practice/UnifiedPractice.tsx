@@ -7,7 +7,7 @@ import { ApiError } from "../../api/errors";
 import { getSession, getUnitFeedback, submitSession } from "../../api/endpoints/sessions";
 import { toViewModel } from "../content/toViewModel";
 import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
-import { MaterialDisplay } from "../content/MaterialDisplay";
+import { MaterialDisplay, QuestionImages } from "../content/MaterialDisplay";
 import { RichText } from "../content/richtext/RichText";
 import { AudioDock } from "../content/AudioDock/AudioDock";
 import type { SessionBundle } from "./useSessionRestore";
@@ -299,6 +299,7 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
                       <RichText value={question.prompt} slotIds={vm.slotIds} />
                     </div>
                   ) : null}
+                  <QuestionImages images={question.images} />
                   <PracticeOptions name={`q-${question.id}`}
                     label={`第 ${displayNo(question)} 题选项`}
                     options={question.options} slotIds={vm.slotIds}

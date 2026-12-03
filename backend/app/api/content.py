@@ -87,6 +87,21 @@ def _load_unit_payload(conn, release_id: str, unit_id: str,
         " prompt, slot_id, conversion_status FROM release_questions"
         " WHERE release_id = :r AND unit_id = :u ORDER BY position"),
         {"r": release_id, "u": unit_id}).mappings().all()
+    # images hung on a question; ones the unit already shows are not repeated
+    shown = {m["asset_id"] for m in materials if m["asset_id"]}
+    images: dict[str, list[str]] = {}
+    for row in conn.execute(text(
+            "SELECT DISTINCT qm.question_id, qm.asset_id"
+            " FROM release_question_media qm"
+            " JOIN release_questions q ON q.release_id = qm.release_id"
+            "  AND q.question_id = qm.question_id"
+            " JOIN media_assets a ON a.id = qm.asset_id"
+            " WHERE qm.release_id = :r AND q.unit_id = :u"
+            "  AND a.mime_type LIKE 'image/%'"
+            " ORDER BY qm.question_id, qm.asset_id"),
+            {"r": release_id, "u": unit_id}):
+        if row.asset_id not in shown:
+            images.setdefault(row.question_id, []).append(row.asset_id)
     q_payload = []
     for q in questions:
         options = conn.execute(text(
@@ -106,6 +121,8 @@ def _load_unit_payload(conn, release_id: str, unit_id: str,
                  "content": o["content"]} for o in options
             ],
         }
+        if q["question_id"] in images:
+            entry["image_asset_ids"] = images[q["question_id"]]
         if include_private:
             key = conn.execute(text(
                 "SELECT correct_option_id, revision, review_status"

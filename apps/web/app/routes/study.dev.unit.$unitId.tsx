@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getExamUnit } from "../api/endpoints/exams";
 import { toViewModel } from "../features/content/toViewModel";
-import { MaterialDisplay } from "../features/content/MaterialDisplay";
+import { MaterialDisplay, QuestionImages } from "../features/content/MaterialDisplay";
 import { RichText } from "../features/content/richtext/RichText";
 import { AudioDock } from "../features/content/AudioDock/AudioDock";
 
@@ -104,6 +104,7 @@ export default function DevUnitHarness() {
                 <RichText value={q.prompt} slotIds={vm.unit.slotIds}
                           onDiagnostic={(r) => setDiag((d) => [...d, r])} />
               ) : null}
+              <QuestionImages images={q.images} />
               <ul className="option-list">
                 {q.options.map((o) => (
                   <li key={o.id} className="option-row">

@@ -50,6 +50,19 @@ describe("toViewModel", () => {
       .toBe("/api/releases/r-1/assets/as-9");
   });
 
+  it("resolves images attached to a question, skipping unit duplicates", () => {
+    const [first, second] = unit.questions;
+    const vm = toViewModel({
+      ...unit,
+      materials: [{ id: "m3", kind: "image", role: "illustration",
+                    language: null, content: null, asset_id: "as-1" }],
+      questions: [{ ...first!, image_asset_ids: ["as-1", "as-2"] }, second!],
+    });
+    expect(vm.questions[0]!.images).toEqual(
+      [{ imageAssetId: "as-2", imageUrl: "/api/releases/r-1/assets/as-2" }]);
+    expect(vm.questions[1]!.images).toEqual([]);
+  });
+
   it("keeps server printed_number/positions verbatim (never re-derived)", () => {
     const vm = toViewModel(unit);
     expect(vm.questions.map((q) => q.printedNumber)).toEqual(["36", "35"]);

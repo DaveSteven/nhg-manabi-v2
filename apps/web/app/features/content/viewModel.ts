@@ -43,6 +43,8 @@ export interface VmQuestion {
   prompt: unknown; // richtext or null — null is valid
   slotId: string | null;
   options: VmOption[];
+  /** Images attached to the question itself (not shared unit material). */
+  images?: Pick<VmMaterial, "imageAssetId" | "imageUrl">[];
 }
 
 export interface VmContentUnit {
