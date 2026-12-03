@@ -49,7 +49,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from app.api.content import _load_unit_payload
+from app.api.content import _load_unit_payload, review_release_id
 from app.api.practice import (DraftSave, FinalAnswer, _build_results,
                               _build_unit_feedback, _build_unit_transcript,
                               _complete_session, _judge_and_store_unit,
@@ -912,20 +912,27 @@ def get_mock_results(session_id: uuid.UUID,
                 " JOIN exam_catalogs e ON e.id = r.exam_id WHERE s.id = :s"),
                 {"s": session_id}).mappings().first()
 
+    # content (and question-type names) come from the revision (ADR-0039)
+    with get_engine().connect() as conn:
+        shown = review_release_id(conn, sess["release_id"])
+        labels = dict(conn.execute(text(
+            "SELECT q.question_id, qt.label_zh FROM release_questions q"
+            " JOIN question_types qt ON qt.id = q.question_type_id"
+            " WHERE q.release_id = :r"), {"r": shown}).all())
     meta = {e["question_id"]: e for e in extra}
     for q in payload["questions"]:
         e = meta[q["question_id"]]
         q["session_unit_id"] = str(e["session_unit_id"])
         q["phase_id"] = e["phase_id"]
         q["subject"] = e["subject"]
-        q["question_type_label"] = e["label_zh"]
+        q["question_type_label"] = labels.get(q["question_id"], e["label_zh"])
     payload["exam_id"] = head["exam_id"]
     payload["exam_title"] = head["title"]
     payload["level"] = head["level"]
     payload["started_at"] = head["created_at"].isoformat()
     payload["duration_seconds"] = int(head["used_seconds"] or 0)
     payload["session_id"] = str(session_id)
-    payload["release_id"] = str(sess["release_id"])
+    payload["release_id"] = str(shown)
     payload["phases"] = [{"phase_id": r["phase_id"], "title": r["title"],
                           **fold(r)} for r in rows]
     payload["subjects"] = [{"subject": r["subject"], **fold(r)} for r in subj]
@@ -960,8 +967,9 @@ def get_mock_unit_feedback(
     """Correct answers + explanations of one unit, completed mock only."""
     with get_engine().begin() as conn:
         unit = _completed_unit(conn, session_id, session_unit_id, user_id)
-        payload = _build_unit_feedback(conn, unit["release_id"],
-                                       unit["unit_id"], session_unit_id)
+        payload = _build_unit_feedback(
+            conn, review_release_id(conn, unit["release_id"]),
+            unit["unit_id"], session_unit_id)
     payload["feedback_mode"] = "end"
     return payload
 
@@ -974,9 +982,10 @@ def get_mock_unit_transcript(
     rule as results: never while any phase can still be answered)."""
     with get_engine().begin() as conn:
         unit = _completed_unit(conn, session_id, session_unit_id, user_id)
-        body = _build_unit_transcript(conn, unit["release_id"], unit["unit_id"])
+        release_id = review_release_id(conn, unit["release_id"])
+        body = _build_unit_transcript(conn, release_id, unit["unit_id"])
     return {"session_unit_id": str(session_unit_id), "unit_id": unit["unit_id"],
-            "release_id": str(unit["release_id"]), "feedback_mode": "end",
+            "release_id": str(release_id), "feedback_mode": "end",
             **body}
 
 

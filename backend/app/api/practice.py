@@ -44,6 +44,7 @@ from pydantic import BaseModel, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from app.api.content import review_release_id
 from app.auth import get_current_user_id
 from app.db.engine import get_engine
 from app.question_progress import refresh_question_progress
@@ -105,6 +106,10 @@ def _session_payload(conn, session_id: uuid.UUID) -> dict | None:
         " JOIN exam_releases r ON r.id = su.release_id"
         " WHERE su.session_id = :s ORDER BY su.position"),
         {"s": session_id, "u": head["user_id"]}).mappings().all()
+    # finished sessions show the revised content (ADR-0039)
+    shown = {u["release_id"]: u["release_id"] for u in units}
+    if head["state"] != "in_progress":
+        shown = {r: review_release_id(conn, r) for r in shown}
     return {
         "id": str(head["id"]), "mode": head["mode"],
         "feedback_mode": head["feedback_mode"], "state": head["state"],
@@ -113,7 +118,8 @@ def _session_payload(conn, session_id: uuid.UUID) -> dict | None:
         "ended_at": (head["ended_at"].isoformat()
                      if head["ended_at"] else None),
         "units": [{
-            "id": str(u["id"]), "release_id": str(u["release_id"]),
+            "id": str(u["id"]),
+            "release_id": str(shown[u["release_id"]]),
             "unit_id": u["unit_id"], "position": u["position"],
             "exam_id": u["exam_id"], "state": u["state"],
             "previously_practiced": u["previously_practiced"],
@@ -823,6 +829,13 @@ def _feedback_gate(unit: dict) -> None:
                                " the session ends"})
 
 
+def _display_release(conn, unit: dict):
+    """Release whose content this unit shows (ADR-0039)."""
+    if unit["session_state"] == "in_progress":
+        return unit["release_id"]
+    return review_release_id(conn, unit["release_id"])
+
+
 def _transcript_gate(conn, unit: dict, user_id: uuid.UUID) -> None:
     """Transcript reveal: the feedback gate, OR the caller already formally
     submitted this unit in an earlier practice/quick session (ADR-0035).
@@ -853,7 +866,7 @@ def get_unit_feedback(
         if unit is None:
             raise HTTPException(status_code=404, detail="session unit not found")
         _feedback_gate(unit)
-        payload = _build_unit_feedback(conn, unit["release_id"],
+        payload = _build_unit_feedback(conn, _display_release(conn, unit),
                                        unit["unit_id"], session_unit_id)
     payload["feedback_mode"] = unit["feedback_mode"]
     return payload
@@ -881,11 +894,12 @@ def get_unit_transcript(
         if unit is None:
             raise HTTPException(status_code=404, detail="session unit not found")
         _transcript_gate(conn, unit, user_id)
-        body = _build_unit_transcript(conn, unit["release_id"], unit["unit_id"])
+        release_id = _display_release(conn, unit)
+        body = _build_unit_transcript(conn, release_id, unit["unit_id"])
     return {
         "session_unit_id": str(session_unit_id),
         "unit_id": unit["unit_id"],
-        "release_id": str(unit["release_id"]),
+        "release_id": str(release_id),
         "feedback_mode": unit["feedback_mode"],
         **body,
     }

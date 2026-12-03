@@ -16,7 +16,7 @@
 | P-010 | 每个用户只保留**一份**可恢复的专项/普通练习 Session（单一最近进度）：开始新练习时同事务把旧进行中 Session 置 `abandoned` 再创建，无冲突弹窗；已提交答案/历史保留，未提交草稿不计成绩；完成后保存正式结果并不再可恢复；不做多练习列表/清理 | 已确认（ADR-0016，取代 ADR-0015 与原冲突弹窗方案） | Quick Practice 与严格模考单名额不变；临时进度只留一份，正式成绩全部保留 |
 | P-011 | 严格模考与普通练习规则分离；服务器控制时间，交卷前禁止答案 | 已确认边界 | 具体时长、音频规则、无时长不能启动“严格模拟” |
 | P-012 | React + TypeScript / FastAPI / PostgreSQL；模块化单体，Alembic 迁移 | 当前采用架构 | 不照搬 1.0 状态库或旧表 |
-| P-013 | 发布采用不可变 Release；每个跨卷抽样 Unit 保存自己的 release | 当前采用架构 | 旧答卷引用旧版本，不能静默重算 |
+| P-013 | 发布采用不可变 Release；每个跨卷抽样 Unit 保存自己的 release | 当前采用架构 | 旧答卷引用旧版本，不能静默重算（回顾展示见 ADR-0039） |
 | P-014 | AI 精读、支付、排行榜等非 2.0 首期默认需求 | 已确认边界 | 单独评审后才能加入 |
 | P-015 | 审核事件按 DB 插入顺序（sequence）定最终状态；阻断结论必须落可追踪 `content_issues`；Agent pass 不自动清除争议；结论严格绑定内容哈希；数据质量异常入库存档 | 已确认（ADR-0005） | 见 ADR-0005；blocking 未解决记录拒绝发布 |
 | P-016 | M2 作答域 `user_id` 由服务端认证上下文解析；默认 fail-closed；`dev_test` 测试身份机制在生产环境硬禁用；暂不建 users 表 | 已确认（ADR-0006） | 见 ADR-0006；正式认证接入时只替换 `get_current_user_id` |
@@ -88,3 +88,4 @@
 - `ADR-0036-study-area-requires-login.md`（学习区统一登录拦截与全局 401 处理）
 - `ADR-0037-draft-conflicts-resolve-automatically.md`（草稿版本冲突自动处理，不再让用户选择）
 - `ADR-0038-auth-ip-rate-limiting.md`（认证与发信接口按 IP 限流，进程内存、可信代理头可配置）
+- `ADR-0039-review-shows-revised-content.md`（已结束会话回顾显示当前版本内容，判分不变；修订 P-013 的展示部分）

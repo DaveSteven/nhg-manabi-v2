@@ -34,6 +34,40 @@ def _current_release_id(conn, exam_id: str) -> str | None:
         {"e": exam_id}).scalar()
 
 
+# (unit, question, option, correct option) rows of one release
+_JUDGING_ROWS = (
+    "SELECT q.unit_id, q.question_id, o.option_id, k.correct_option_id"
+    " FROM release_questions q"
+    " JOIN release_options o ON o.release_id = q.release_id"
+    "  AND o.question_id = q.question_id"
+    " JOIN release_answer_keys k ON k.release_id = q.release_id"
+    "  AND k.question_id = q.question_id"
+    " WHERE q.release_id = ")
+
+
+def review_release_id(conn, release_id):
+    """Which release a FINISHED session reviews (ADR-0039).
+
+    The exam's current release, when every question of the release that was
+    answered still exists there in the same unit with the same options and
+    the same correct option; otherwise (or when nothing is current) the
+    original. Display only: stored judging is never recomputed.
+    """
+    exam_id = conn.execute(text(
+        "SELECT exam_id FROM exam_releases WHERE id = :r"),
+        {"r": release_id}).scalar()
+    current = _current_release_id(conn, exam_id)
+    if current is None or str(current) == str(release_id):
+        return release_id
+    old, new = _JUDGING_ROWS + ":old", _JUDGING_ROWS + ":new"
+    differs = conn.execute(text(
+        f"SELECT 1 FROM (({old} EXCEPT {new}) UNION ALL"
+        f" ({new} AND q.question_id IN (SELECT question_id FROM"
+        f" release_questions WHERE release_id = :old) EXCEPT {old})) d"
+        " LIMIT 1"), {"old": release_id, "new": current}).first()
+    return release_id if differs else current
+
+
 def _load_unit_payload(conn, release_id: str, unit_id: str,
                        include_private: bool) -> dict:
     unit = conn.execute(text(
