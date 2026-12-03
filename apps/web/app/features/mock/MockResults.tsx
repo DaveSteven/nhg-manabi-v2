@@ -139,11 +139,17 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
   };
   const chooseFilter = (filter: Filter) =>
     apply({ ...st, filter, activeId: inScope(st.subject, filter)[0]?.question_id ?? null });
-  const select = (id: string) => apply({ ...st, activeId: id });
+  // A question outside the filter (a sibling in the same passage) widens the
+  // filter to 全部, so the number strip and pager stay consistent with it.
+  const select = (id: string) => apply({ ...st, activeId: id,
+    filter: shown.some((x) => x.question_id === id) ? st.filter : "all" });
 
   const shown = inScope(st.subject, st.filter);
   const active = shown.find((x) => x.question_id === st.activeId) ?? null;
   const pos = active ? shown.indexOf(active) : -1;
+  // All questions sharing the active one's material, whatever the filter.
+  const siblings = active
+    ? all.filter((x) => x.session_unit_id === active.session_unit_id) : [];
   const stat = (subject: Subject) => {
     const qs = all.filter((x) => x.subject === subject);
     const c = qs.filter((x) => verdictOf(x) === "correct").length;
@@ -204,6 +210,27 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
         </nav>
       )}
 
+      {siblings.length > 1 ? (
+        <nav aria-label="本题组小题" className="unit-nav question-strip review-strip">
+          <span className="text-aux">本题组</span>
+          {siblings.map((x) => {
+            const v = verdictOf(x);
+            return (
+              <button key={x.question_id} type="button"
+                      aria-current={x.question_id === st.activeId ? "step" : undefined}
+                      aria-label={`本题组第 ${noOf(x)} 题（${VERDICT_TEXT[v]}）`}
+                      className={`is-${v}`}
+                      onClick={() => select(x.question_id)}>
+                {noOf(x)}
+                {VERDICT_MARK[v]
+                  ? <span aria-hidden="true" className="strip-mark">{VERDICT_MARK[v]}</span>
+                  : null}
+              </button>
+            );
+          })}
+        </nav>
+      ) : null}
+
       <div className="mock-review-area">
         {active ? (
           <ReviewUnit key={active.session_unit_id}
@@ -215,6 +242,8 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
               // clicking a slot inside a shared material moves within the unit
               if (shown.some((x) => x.question_id === id)) {
                 setSt((cur) => ({ ...cur, activeId: id }));
+              } else {
+                select(id);
               }
             }}
             onPrev={() => { const t = shown[pos - 1]; if (t) select(t.question_id); }}

@@ -181,6 +181,38 @@ describe("模考成绩页", () => {
     expect(screen.getByRole("tab", { name: /读解/ })).toHaveAttribute("aria-selected", "true");
   });
 
+  it("reaches every question of a passage, even ones the filter hides", async () => {
+    authStore.setSession("tok", USER);
+    setup();
+    // one passage, two questions: q4 wrong, q5 correct
+    const two = [
+      row("u-4", "su-4", 4, "q4", "grammar", "q4-a", "q4-b", false),
+      { ...row("u-4", "su-4", 4, "q5", "grammar", "q5-b", "q5-b", true), question_position: 2 },
+    ];
+    server.use(
+      http.get("*/api/mock-exams/m-1/results", () =>
+        HttpResponse.json({ ...RESULTS, questions: two })),
+      http.get("*/api/releases/r-1/units/u-4", () =>
+        HttpResponse.json(unit("u-4", [question("q4", 1), question("q5", 2)]))),
+      http.get("*/api/mock-exams/m-1/units/su-4/feedback", () => HttpResponse.json({
+        unit_id: "u-4", release_id: "r-1", feedback_mode: "end", unit_explanations: [],
+        questions: two.map((q) => ({ question_id: q.question_id,
+          position: q.question_position, printed_number: "1",
+          chosen_option_id: q.chosen_option_id, correct_option_id: q.correct_option_id,
+          is_correct: q.is_correct, skipped: false,
+          explanations: [{ kind: "analysis", language: "zh-CN",
+                           content: rt(`解析 ${q.question_id}`) }] })) })),
+    );
+    mount();
+    expect(await screen.findByText("解析 q4")).toBeInTheDocument();
+    const siblings = screen.getByRole("navigation", { name: "本题组小题" });
+    await userEvent.click(within(siblings).getByRole("button", { name: "本题组第 2 题（正确）" }));
+    expect(await screen.findByText("解析 q5")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /全部 2/ })).toBeChecked();
+    await userEvent.click(within(siblings).getByRole("button", { name: "本题组第 1 题（错误）" }));
+    expect(await screen.findByText("解析 q4")).toBeInTheDocument();
+  });
+
   it("links back to the exam and to history", async () => {
     authStore.setSession("tok", USER);
     setup();
