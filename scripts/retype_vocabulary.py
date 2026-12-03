@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""One-off: fix vocabulary question types in already converted packages.
+"""One-off: fix question types in already converted packages.
 
 The converter used to map source codes 13-16 one step off. This rewrites the
-types by level and 問題 number into NEW package directories; sources are never
+vocabulary types by level and 問題 number, and gives stray reading/listening
+units their 問題's type, into NEW package directories; sources are never
 touched. Content (prompts, options, keys, explanations) is copied verbatim.
 
     PYTHONPATH=backend python scripts/retype_vocabulary.py SRC_DIR DST_DIR
@@ -34,6 +35,40 @@ SHIFTED = {
            "word_formation"],
     "N5": ["kanji_reading", "orthography", "paraphrase", "usage"],
 }
+
+
+# reviewed (unit type -> 問題 type) strays outside vocabulary
+STRAYS = {
+    ("listening_speech_expression", "listening_quick_response"),
+    ("reading_long", "reading_integrated"),
+    ("reading_medium", "reading_integrated"),
+    ("reading_medium", "reading_long"),
+}
+
+
+def align_units(records: dict[str, list[dict]]) -> bool:
+    """Reading/listening units and questions take their layer's type."""
+    layer_type = {x["id"]: x["question_type_id"] for x in records["layers.jsonl"]
+                  if x["section"] in ("reading", "listening")}
+    unit_type = {u["id"]: layer_type[u["layer_id"]]
+                 for u in records["units.jsonl"] if u["layer_id"] in layer_type}
+    changed = False
+    for name, key in (("units.jsonl", "id"), ("questions.jsonl", "unit_id")):
+        for item in records[name]:
+            new = unit_type.get(item[key])
+            old = item["question_type_id"]
+            if new and old != new:
+                if (old, new) not in STRAYS:
+                    raise ValueError(f"unreviewed mismatch {item['id']}: {old} in {new}")
+                item["question_type_id"] = new
+                changed = True
+    if changed:
+        used = {x["question_type_id"] for name in
+                ("layers.jsonl", "units.jsonl", "questions.jsonl")
+                for x in records[name]}
+        records["question_types.jsonl"] = [
+            t for t in records["question_types.jsonl"] if t["id"] in used]
+    return changed
 
 
 def _converter():
@@ -101,7 +136,8 @@ def rewrite_package(src: Path, dst: Path) -> bool:
     names = ("exam.json", "layers.jsonl", "units.jsonl", "questions.jsonl",
              "question_types.jsonl")
     records = {n: _read(src / n) for n in names}
-    if not retype(records):
+    changed = [retype(records), align_units(records)]  # run both
+    if not any(changed):
         return False
     shutil.copytree(src, dst)
     for name in names[1:]:

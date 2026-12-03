@@ -76,3 +76,41 @@ def test_retype_leaves_a_correct_package_alone():
 def test_retype_refuses_an_unknown_layout():
     with pytest.raises(ValueError):
         retype.retype(records(["kanji_reading", "usage"]))
+
+
+def with_stray(layer_type, unit_type, section="reading"):
+    return {
+        "layers.jsonl": [{"id": "ly", "section": section,
+                          "question_type_id": layer_type}],
+        "units.jsonl": [{"id": "u", "layer_id": "ly",
+                         "question_type_id": unit_type}],
+        "questions.jsonl": [{"id": "q", "unit_id": "u",
+                             "question_type_id": unit_type}],
+        "question_types.jsonl": [{"id": layer_type}, {"id": unit_type}],
+    }
+
+
+@pytest.mark.parametrize("layer, unit, section", [
+    ("listening_quick_response", "listening_speech_expression", "listening"),
+    ("reading_integrated", "reading_long", "reading"),
+    ("reading_integrated", "reading_medium", "reading"),
+    ("reading_long", "reading_medium", "reading"),
+])
+def test_stray_units_take_their_layer_type(layer, unit, section):
+    r = with_stray(layer, unit, section)
+    assert retype.align_units(r) is True
+    assert r["units.jsonl"][0]["question_type_id"] == layer
+    assert r["questions.jsonl"][0]["question_type_id"] == layer
+    assert [t["id"] for t in r["question_types.jsonl"]] == [layer]
+    assert retype.align_units(r) is False
+
+
+def test_unreviewed_mismatch_is_refused():
+    with pytest.raises(ValueError):
+        retype.align_units(with_stray("reading_short", "reading_long"))
+
+
+def test_reading_labels_follow_passage_length():
+    labels = {c: conv.QUESTION_TYPE_LABELS[c] for c in (32, 33)}
+    assert labels == {32: ("内容理解（中編）", "内容理解（中篇）"),
+                      33: ("内容理解（長編）", "内容理解（长篇）")}
