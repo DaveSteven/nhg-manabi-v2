@@ -230,10 +230,11 @@
   p { margin: 0; }
 }
 
-/* ADR-0021 / ADR-0023 shared-material layout (mock exam). One material per
+/* ADR-0021 / ADR-0023 shared-material layout (mock exam and its review). One material per
    page; the panel stays sticky inside its unit and shows ONE question at a
    time with a prev/next pager. */
-.exam-shell .shared-material-layout {
+.exam-shell .shared-material-layout,
+.mock-review .shared-material-layout.is-switch {
   @media (min-width: 1024px) {
     grid-template-columns: minmax(0, 58fr) minmax(340px, 42fr);
     &.is-image-material { grid-template-columns: minmax(0, 62fr) minmax(320px, 38fr); }
@@ -242,6 +243,10 @@
   /* A/B materials read one after another inside the material column */
   .shared-material-article .material-comparison { flex-direction: column; }
   .shared-material-article .material-image { max-width: none; }
+}
+
+.exam-shell .shared-material-layout,
+.mock-review {
   .panel-pager {
     display: flex; align-items: center; justify-content: space-between;
     gap: var(--space-2); margin-bottom: var(--space-3); flex: none;

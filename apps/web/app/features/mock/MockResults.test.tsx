@@ -205,11 +205,13 @@ describe("模考成绩页", () => {
     );
     mount();
     expect(await screen.findByText("解析 q4")).toBeInTheDocument();
-    const siblings = screen.getByRole("navigation", { name: "本题组小题" });
-    await userEvent.click(within(siblings).getByRole("button", { name: "本题组第 2 题（正确）" }));
+    // as in the exam: the unit's own pager replaces the list pager
+    expect(screen.queryByRole("navigation", { name: "题目翻页" })).not.toBeInTheDocument();
+    const pager = () => screen.getByRole("navigation", { name: "题目切换" });
+    await userEvent.click(within(pager()).getByRole("button", { name: /下一题/ }));
     expect(await screen.findByText("解析 q5")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /全部 2/ })).toBeChecked();
-    await userEvent.click(within(siblings).getByRole("button", { name: "本题组第 1 题（错误）" }));
+    await userEvent.click(within(pager()).getByRole("button", { name: /上一题/ }));
     expect(await screen.findByText("解析 q4")).toBeInTheDocument();
   });
 

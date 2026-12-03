@@ -442,7 +442,6 @@
   }
 }
 .mock-review .learning-filters { margin-bottom: var(--space-3); }
-.mock-review .review-strip > span { align-self: center; }
 /* Reserve room so short/long explanations (and loading) do not jump the
    content below; the page itself is never scrolled by navigation. */
 .mock-review-area { min-height: 520px; }

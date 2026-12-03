@@ -1,6 +1,6 @@
 import type { FeedbackPayload } from "../../api/dto/practice";
 import { toViewModel } from "../content/toViewModel";
-import { SharedMaterialLayout } from "../content/SharedMaterialLayout";
+import { layoutModeOf, SharedMaterialLayout } from "../content/SharedMaterialLayout";
 import { MaterialDisplay, QuestionImages } from "../content/MaterialDisplay";
 import { RichText } from "../content/richtext/RichText";
 import { AudioDock } from "../content/AudioDock/AudioDock";
@@ -32,7 +32,8 @@ export type ReviewContent = { sessionUnitId: string; vm: ReturnType<typeof toVie
 
 export function ReviewQuestion({ sessionId, content, active, activeIdx, total, feedback,
   feedbackError, focus, seqOf, onActivate, onPrev, onNext,
-  transcriptSource = "practice", pageScroll = true }: {
+  transcriptSource = "practice", pageScroll = true, examLayout = false,
+  onNextMaterial }: {
   sessionId: string;
   content: ReviewContent;
   active: ReviewAnswer;
@@ -48,6 +49,10 @@ export function ReviewQuestion({ sessionId, content, active, activeIdx, total, f
   transcriptSource?: TranscriptSource;
   /** false: switching question never scrolls the page (mock review). */
   pageScroll?: boolean;
+  /** Same layout as the mock exam (ADR-0023): a unit with several questions
+   * pages through them at the top of the question panel. */
+  examLayout?: boolean;
+  onNextMaterial?: () => void;
 }) {
   const vm = content.vm;
   const q = vm.questions.find((x) => x.id === active.question_id);
@@ -61,15 +66,25 @@ export function ReviewQuestion({ sessionId, content, active, activeIdx, total, f
 
   if (!q) return <p role="alert">找不到该题的内容。</p>;
 
+  const unitPaged = examLayout && vm.questions.length > 1;
+  // Split layouts get the panel pager from SharedMaterialLayout; units without
+  // shared material (e.g. a listening item with two questions) need their own.
+  const ownPager = unitPaged && layoutModeOf(vm) === "standalone";
+  const qIdx = vm.questions.indexOf(q);
+  const goTo = (i: number) => { const t = vm.questions[i]; if (t) onActivate(t.id); };
+
   return (
     <>
       <SharedMaterialLayout content={vm} numberOf={displayNo}
-        material={<MaterialDisplay unit={vm.unit} materials={vm.materials} />}
+        material={<MaterialDisplay unit={vm.unit} materials={vm.materials}
+                                   imageZoom={examLayout} />}
+        adaptive={examLayout}
+        onNextMaterial={onNextMaterial}
         initialActive={active.question_id}
         focusRequest={focus}
         pageScroll={pageScroll}
         onActiveChange={onActivate}
-        footer={
+        footer={unitPaged ? null :
           <nav aria-label="题目翻页" className="review-pager">
             <Button variant="secondary" disabled={activeIdx <= 0} onClick={onPrev}>
               上一题
@@ -82,6 +97,26 @@ export function ReviewQuestion({ sessionId, content, active, activeIdx, total, f
             </Button>
           </nav>
         }>
+        {ownPager ? (
+          <nav aria-label="题目切换" className="panel-pager">
+            <button type="button" disabled={qIdx <= 0} onClick={() => goTo(qIdx - 1)}>
+              ‹ 上一题
+            </button>
+            <span className="panel-pager-label" aria-live="polite">
+              第 {displayNo(q)} 题 · {qIdx + 1}/{vm.questions.length}
+            </span>
+            {qIdx >= vm.questions.length - 1 && onNextMaterial ? (
+              <button type="button" className="is-next-material" onClick={onNextMaterial}>
+                下一组 ›
+              </button>
+            ) : (
+              <button type="button" disabled={qIdx >= vm.questions.length - 1}
+                      onClick={() => goTo(qIdx + 1)}>
+                下一题 ›
+              </button>
+            )}
+          </nav>
+        ) : null}
         <ol className="question-list">
           <li key={q.id} data-question-id={q.id}
               className={`question-card card review-question`}>

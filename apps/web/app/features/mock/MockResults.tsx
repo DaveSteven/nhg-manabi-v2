@@ -139,7 +139,7 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
   };
   const chooseFilter = (filter: Filter) =>
     apply({ ...st, filter, activeId: inScope(st.subject, filter)[0]?.question_id ?? null });
-  // A question outside the filter (a sibling in the same passage) widens the
+  // A question outside the filter (reached from its passage) widens the
   // filter to 全部, so the number strip and pager stay consistent with it.
   const select = (id: string) => apply({ ...st, activeId: id,
     filter: shown.some((x) => x.question_id === id) ? st.filter : "all" });
@@ -147,9 +147,10 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
   const shown = inScope(st.subject, st.filter);
   const active = shown.find((x) => x.question_id === st.activeId) ?? null;
   const pos = active ? shown.indexOf(active) : -1;
-  // All questions sharing the active one's material, whatever the filter.
-  const siblings = active
-    ? all.filter((x) => x.session_unit_id === active.session_unit_id) : [];
+  // First question of the next unit in scope (the panel's 下一篇).
+  const nextUnit = active
+    ? shown.slice(pos + 1).find((x) => x.session_unit_id !== active.session_unit_id)
+    : undefined;
   const stat = (subject: Subject) => {
     const qs = all.filter((x) => x.subject === subject);
     const c = qs.filter((x) => verdictOf(x) === "correct").length;
@@ -210,27 +211,6 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
         </nav>
       )}
 
-      {siblings.length > 1 ? (
-        <nav aria-label="本题组小题" className="unit-nav question-strip review-strip">
-          <span className="text-aux">本题组</span>
-          {siblings.map((x) => {
-            const v = verdictOf(x);
-            return (
-              <button key={x.question_id} type="button"
-                      aria-current={x.question_id === st.activeId ? "step" : undefined}
-                      aria-label={`本题组第 ${noOf(x)} 题（${VERDICT_TEXT[v]}）`}
-                      className={`is-${v}`}
-                      onClick={() => select(x.question_id)}>
-                {noOf(x)}
-                {VERDICT_MARK[v]
-                  ? <span aria-hidden="true" className="strip-mark">{VERDICT_MARK[v]}</span>
-                  : null}
-              </button>
-            );
-          })}
-        </nav>
-      ) : null}
-
       <div className="mock-review-area">
         {active ? (
           <ReviewUnit key={active.session_unit_id}
@@ -238,6 +218,7 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
             active={active} all={all}
             pagerIndex={pos} pagerTotal={shown.length}
             focus={focus}
+            onNextMaterial={nextUnit ? () => select(nextUnit.question_id) : undefined}
             onActivate={(id) => {
               // clicking a slot inside a shared material moves within the unit
               if (shown.some((x) => x.question_id === id)) {
@@ -255,7 +236,7 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
 }
 
 function ReviewUnit({ sessionId, releaseId, active, all, pagerIndex, pagerTotal,
-  focus, onActivate, onPrev, onNext }: {
+  focus, onActivate, onPrev, onNext, onNextMaterial }: {
   sessionId: string;
   releaseId: string;
   active: MockResultQuestion;
@@ -266,6 +247,7 @@ function ReviewUnit({ sessionId, releaseId, active, all, pagerIndex, pagerTotal,
   onActivate: (questionId: string) => void;
   onPrev: () => void;
   onNext: () => void;
+  onNextMaterial: (() => void) | undefined;
 }) {
   // Content is the public (answer-free) release payload; answers and
   // explanations come from the completed-mock-only feedback endpoint.
@@ -291,6 +273,7 @@ function ReviewUnit({ sessionId, releaseId, active, all, pagerIndex, pagerTotal,
       activeIdx={Math.max(pagerIndex, 0)} total={pagerTotal}
       feedback={feedback.data} feedbackError={feedback.error}
       focus={focus} transcriptSource="mock" pageScroll={false}
+      examLayout onNextMaterial={onNextMaterial}
       seqOf={(qid) => all.findIndex((x) => x.question_id === qid) + 1}
       onActivate={onActivate} onPrev={onPrev} onNext={onNext} />
   );
