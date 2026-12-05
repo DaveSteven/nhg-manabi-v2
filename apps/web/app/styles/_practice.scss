@@ -228,8 +228,8 @@
   &.verdict-skipped span:first-child { color: var(--color-text-secondary); }
 }
 
-/* 长篇读解 / 文章填空 (ADR-0018): desktop two-column. The article scrolls
-   with the page; the question panel is sticky below the site header and is
+/* 共享材料阅读版式 (ADR-0018, ADR-0040), the same in practice, mock exam and
+   reviews: desktop two-column. The article scrolls with the page; the question panel is sticky below the site header and is
    confined to this unit's wrapper. No ancestor sets overflow, so sticky
    works. Desktop only — below 1024px the layout stacks as before. */
 .shared-material-layout {
@@ -238,13 +238,19 @@
 
   @media (min-width: 1024px) {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(340px, 1fr);
+    grid-template-columns: minmax(0, 58fr) minmax(340px, 42fr);
     gap: 24px;
     align-items: start;
+    &.is-image-material { grid-template-columns: minmax(0, 62fr) minmax(320px, 38fr); }
   }
+  .panel-footer:empty { display: none; }
 }
 
-.shared-material-article .reading-passage { max-width: none; }
+.shared-material-article {
+  .reading-passage, .material-image { max-width: none; }
+  /* A/B materials read one after another inside the material column */
+  .material-comparison { flex-direction: column; }
+}
 
 .reading-question-panel {
   @media (min-width: 1024px) {
@@ -254,24 +260,6 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-  }
-
-  .panel-question-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-    flex: none;
-
-    button {
-      min-width: 36px;
-      min-height: 36px;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      background: var(--color-surface);
-      cursor: pointer;
-      font-variant-numeric: tabular-nums;
-    }
   }
 
   .panel-scroll {
@@ -296,7 +284,25 @@
   /* one question at a time; all stay mounted (answers are kept) */
   .panel-scroll li[data-question-id]:not(.is-active-question) { display: none; }
 
-  .panel-question-nav button {
+}
+
+/* number chips: in the panel, or above a multi-question review card */
+.panel-question-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  flex: none;
+
+  button {
+    min-width: 36px;
+    min-height: 36px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+
     &[aria-current="true"] {
       border-color: var(--color-primary);
       color: var(--color-primary-hover);
@@ -305,7 +311,6 @@
     }
     &:disabled { opacity: 0.4; cursor: default; }
   }
-
 }
 
 /* Slot targets must not hide under the sticky site header when scrolled to */
@@ -356,8 +361,9 @@
 }
 
 .review-page {
-  /* the unit's own number chips would duplicate the strip above */
-  .panel-question-nav { display: none; }
+  /* the unit's own number chips would duplicate the strip above; the mock
+     review keeps them because its strip is filtered */
+  &:not(:has(.mock-review)) .panel-question-nav { display: none; }
 }
 
 .review-question-head {

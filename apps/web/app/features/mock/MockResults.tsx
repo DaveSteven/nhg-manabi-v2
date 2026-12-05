@@ -147,10 +147,6 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
   const shown = inScope(st.subject, st.filter);
   const active = shown.find((x) => x.question_id === st.activeId) ?? null;
   const pos = active ? shown.indexOf(active) : -1;
-  // First question of the next unit in scope (the panel's 下一篇).
-  const nextUnit = active
-    ? shown.slice(pos + 1).find((x) => x.session_unit_id !== active.session_unit_id)
-    : undefined;
   const stat = (subject: Subject) => {
     const qs = all.filter((x) => x.subject === subject);
     const c = qs.filter((x) => verdictOf(x) === "correct").length;
@@ -218,7 +214,6 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
             active={active} all={all}
             pagerIndex={pos} pagerTotal={shown.length}
             focus={focus}
-            onNextMaterial={nextUnit ? () => select(nextUnit.question_id) : undefined}
             onActivate={(id) => {
               // clicking a slot inside a shared material moves within the unit
               if (shown.some((x) => x.question_id === id)) {
@@ -236,7 +231,7 @@ function MockReview({ sessionId, results }: { sessionId: string; results: Result
 }
 
 function ReviewUnit({ sessionId, releaseId, active, all, pagerIndex, pagerTotal,
-  focus, onActivate, onPrev, onNext, onNextMaterial }: {
+  focus, onActivate, onPrev, onNext }: {
   sessionId: string;
   releaseId: string;
   active: MockResultQuestion;
@@ -247,7 +242,6 @@ function ReviewUnit({ sessionId, releaseId, active, all, pagerIndex, pagerTotal,
   onActivate: (questionId: string) => void;
   onPrev: () => void;
   onNext: () => void;
-  onNextMaterial: (() => void) | undefined;
 }) {
   // Content is the public (answer-free) release payload; answers and
   // explanations come from the completed-mock-only feedback endpoint.
@@ -273,7 +267,7 @@ function ReviewUnit({ sessionId, releaseId, active, all, pagerIndex, pagerTotal,
       activeIdx={Math.max(pagerIndex, 0)} total={pagerTotal}
       feedback={feedback.data} feedbackError={feedback.error}
       focus={focus} transcriptSource="mock" pageScroll={false}
-      examLayout onNextMaterial={onNextMaterial}
+      unitNav
       seqOf={(qid) => all.findIndex((x) => x.question_id === qid) + 1}
       onActivate={onActivate} onPrev={onPrev} onNext={onNext} />
   );

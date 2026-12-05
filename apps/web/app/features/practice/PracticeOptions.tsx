@@ -9,13 +9,14 @@ type ViewModel = ReturnType<typeof toViewModel>;
  * server has released feedback; then the submitted choice and the correct
  * option are marked in text (never by colour alone).
  */
-export function PracticeOptions({ name, label, options, slotIds, selected, result, onSelect }: {
+export function PracticeOptions({ name, label, options, slotIds, selected, result, disabled, onSelect }: {
   name: string;
   label: string;
   options: ViewModel["questions"][number]["options"];
   slotIds: ViewModel["unit"]["slotIds"];
   selected: string | null;
   result: FeedbackPayload["questions"][number] | undefined;
+  disabled: boolean;
   onSelect: (optionId: string) => void;
 }) {
   const checked = result ? result.chosen_option_id : selected;
@@ -31,7 +32,7 @@ export function PracticeOptions({ name, label, options, slotIds, selected, resul
         return (
           <label key={o.id} lang="ja" className={cls}>
             <input type="radio" name={name} value={o.id}
-                   checked={checked === o.id}
+                   checked={checked === o.id} disabled={disabled}
                    onChange={() => onSelect(o.id)} />
             <RichText value={o.content} slotIds={slotIds} />
             {chosen || correct ? (

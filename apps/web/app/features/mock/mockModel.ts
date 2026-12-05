@@ -48,16 +48,17 @@ export function richTextLength(value: unknown): number {
   return 0;
 }
 
-/** Longest option (in characters) that still reads well in a 2×2 grid cell:
- * the right-hand panel (~460px → ~12 字 per cell) vs a full-width card. */
-export const GRID_MAX_CHARS = { panel: 12, wide: 24 } as const;
+/** Longest option (in characters) that still reads well in a 2×2 grid cell
+ * of a full-width card. Shared-material panels are always one column
+ * (ADR-0040). */
+export const GRID_MAX_CHARS = 24;
 
-/** ADR-0021: 2×2 only when every option is short for the width it gets;
- * otherwise one option per row so Japanese text is never squeezed. */
-export function optionColumns(options: { content: unknown }[], inPanel: boolean): 1 | 2 {
+/** ADR-0021: 2×2 only when every option is short enough; otherwise one option
+ * per row so Japanese text is never squeezed. */
+export function optionColumns(options: { content: unknown }[]): 1 | 2 {
   if (options.length < 2) return 1;
   const longest = Math.max(...options.map((o) => richTextLength(o.content)));
-  return longest <= (inPanel ? GRID_MAX_CHARS.panel : GRID_MAX_CHARS.wide) ? 2 : 1;
+  return longest <= GRID_MAX_CHARS ? 2 : 1;
 }
 
 export interface ExamUnit {

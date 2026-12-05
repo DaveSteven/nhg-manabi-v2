@@ -285,7 +285,7 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
             const fq = feedback.data?.questions.find((x) => x.question_id === question.id);
             return (
               <li key={question.id} data-question-id={question.id} className="question-card card">
-                <fieldset className="question-fieldset" disabled={ended}>
+                <fieldset className="question-fieldset">
                   <legend>
                     {hasSlots && question.printedNumber ? question.printedNumber : `第 ${displayNo(question)} 题`}
                     {qState?.status === "save_error" ? (
@@ -304,6 +304,7 @@ export function UnifiedPracticeView({ sessionId, bundle }: {
                     label={`第 ${displayNo(question)} 题选项`}
                     options={question.options} slotIds={vm.slotIds}
                     selected={selected}
+                    disabled={ended}
                     result={ended ? fq : undefined}
                     onSelect={(optionId) => manager.select(question.id, optionId)} />
                 </fieldset>

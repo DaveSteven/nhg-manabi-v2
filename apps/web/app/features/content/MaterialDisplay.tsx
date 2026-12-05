@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { VmMaterial, VmQuestion, VmUnit } from "./viewModel";
 import { RichText } from "./richtext/RichText";
 
@@ -10,12 +11,10 @@ import { RichText } from "./richtext/RichText";
  * (role comparison_a/b) render side by side on wide screens, stacked on
  * narrow ones.
  */
-export function MaterialDisplay({ unit, materials, onDiagnostic, imageZoom }: {
+export function MaterialDisplay({ unit, materials, onDiagnostic }: {
   unit: VmUnit;
   materials: VmMaterial[];
   onDiagnostic?: (reason: string) => void;
-  /** Open images in an in-page viewer (exam: never leave the page). */
-  imageZoom?: boolean;
 }) {
   const passages = materials.filter((m) => m.kind === "passage" && m.content);
   const comparisonA = materials.filter((m) => m.role === "comparison_a");
@@ -54,7 +53,7 @@ export function MaterialDisplay({ unit, materials, onDiagnostic, imageZoom }: {
 
       {images.length > 0 ? (
         <div className="material-images">
-          {images.map((m) => <ImageMaterial key={m.id} material={m} zoom={imageZoom} />)}
+          {images.map((m) => <ImageMaterial key={m.id} material={m} />)}
         </div>
       ) : null}
 
@@ -70,21 +69,19 @@ export function MaterialDisplay({ unit, materials, onDiagnostic, imageZoom }: {
 }
 
 /** Images attached to one question, shown under its prompt. */
-export function QuestionImages({ images, zoom }: {
-  images: VmQuestion["images"]; zoom?: boolean;
-}) {
+export function QuestionImages({ images }: { images: VmQuestion["images"] }) {
   if (!images?.length) return null;
   return (
     <div className="material-images question-images">
-      {images.map((m) => <ImageMaterial key={m.imageAssetId} material={m} zoom={zoom} />)}
+      {images.map((m) => <ImageMaterial key={m.imageAssetId} material={m} />)}
     </div>
   );
 }
 
-/** Real image material (tables, figures). Click opens the full image so
- * dense tables stay legible on narrow screens; failures are explicit. */
-function ImageMaterial({ material, zoom }: {
-  material: Pick<VmMaterial, "imageAssetId" | "imageUrl">; zoom?: boolean;
+/** Real image material (tables, figures). Click opens the in-page viewer so
+ * dense tables stay legible without leaving the page; failures are explicit. */
+function ImageMaterial({ material }: {
+  material: Pick<VmMaterial, "imageAssetId" | "imageUrl">;
 }) {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -94,35 +91,29 @@ function ImageMaterial({ material, zoom }: {
   if (failed) {
     return <p className="image-unavailable" role="alert">图片加载失败，请刷新重试。</p>;
   }
-  if (zoom) {
-    return (
-      <figure className="material-image is-zoomable" data-asset-id={material.imageAssetId ?? undefined}>
-        <button type="button" className="material-image-zoom" onClick={() => setOpen(true)}
-                aria-label="放大查看图片">
-          <img src={material.imageUrl} alt="题目图片" loading="lazy"
-               onError={() => setFailed(true)} />
-          <span className="material-image-hint" aria-hidden="true">⤢ 放大</span>
-        </button>
-        {open ? <ImageViewer src={material.imageUrl} onClose={() => setOpen(false)} /> : null}
-      </figure>
-    );
-  }
   return (
-    <figure className="material-image" data-asset-id={material.imageAssetId ?? undefined}>
-      <a href={material.imageUrl} target="_blank" rel="noopener noreferrer"
-         title="点击查看大图">
-        <img src={material.imageUrl} alt="题目图片（点击查看大图）"
-             loading="lazy" onError={() => setFailed(true)} />
-      </a>
+    <figure className="material-image is-zoomable" data-asset-id={material.imageAssetId ?? undefined}>
+      <button type="button" className="material-image-zoom" onClick={() => setOpen(true)}
+              aria-label="放大查看图片">
+        <img src={material.imageUrl} alt="题目图片" loading="lazy"
+             onError={() => setFailed(true)} />
+        <span className="material-image-hint" aria-hidden="true">⤢ 放大</span>
+      </button>
+      {/* portal: the sticky question panel would otherwise trap the overlay */}
+      {open ? createPortal(
+        <ImageViewer src={material.imageUrl} onClose={() => setOpen(false)} />,
+        document.body) : null}
     </figure>
   );
 }
 
-/** Full-size viewer below the exam bar (the countdown stays visible):
- * fit-to-width or 100% (natural size, scroll/drag to pan). Esc closes. */
+/** Full-size viewer, starting below the exam bar when there is one (the
+ * countdown stays visible): fit-to-width or 100% (natural size, scroll/drag to pan). Esc closes. */
 export function ImageViewer({ src, onClose }: { src: string; onClose(): void }) {
   const [actual, setActual] = useState(false);
   const closeBtn = useRef<HTMLButtonElement>(null);
+  const [top] = useState(() => Math.max(0,
+    document.querySelector(".exam-bar-wrap")?.getBoundingClientRect().bottom ?? 0));
   useEffect(() => {
     closeBtn.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -130,7 +121,8 @@ export function ImageViewer({ src, onClose }: { src: string; onClose(): void }) 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="image-viewer" role="dialog" aria-modal="true" aria-label="查看大图">
+    <div className="image-viewer" role="dialog" aria-modal="true" aria-label="查看大图"
+         style={{ top }}>
       <div className="image-viewer-bar">
         <button type="button" aria-pressed={!actual} onClick={() => setActual(false)}>适应宽度</button>
         <button type="button" aria-pressed={actual} onClick={() => setActual(true)}>原始大小</button>

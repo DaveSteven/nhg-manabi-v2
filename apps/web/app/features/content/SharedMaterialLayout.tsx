@@ -2,27 +2,18 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { VmContentUnit } from "./viewModel";
 
 /**
- * Shared-material layout (ADR-0018, ADR-0021, ADR-0023): desktop two-column layout —
- * the material scrolls with the page on the left, the question panel stays
- * `position: sticky` on the right (confined to this unit's wrapper, so it
- * never reaches the next article). Narrow screens stack as before.
+ * Shared-material layout (ADR-0018, ADR-0040): the one reading layout of
+ * topic practice, paper practice, the mock exam and both reviews. Desktop is
+ * two columns — the material scrolls with the page on the left, the question
+ * panel stays `position: sticky` on the right (confined to this unit's
+ * wrapper, so it never reaches the next article). The panel shows one question
+ * at a time, switched by the number chips. Narrow screens stack.
  *
  * Linking is display-only DOM wiring: clicking a slot in the article
  * activates its question in the panel; the panel's number chips scroll the
  * article to the slot. Nothing here touches drafts or submission, and the
  * article is never re-rendered by activation.
  */
-export function usesSplitLayout(c: VmContentUnit): boolean {
-  const hasText = c.materials.some((m) => m.kind === "passage" && m.content);
-  // 信息检索 etc.: the shared material is an image (no article text); it
-  // gets the same left-material / right-questions layout as articles.
-  const hasImage = c.materials.some((m) => m.kind === "image");
-  const hasAudio = c.materials.some((m) => m.kind === "audio");
-  if (hasAudio) return hasText && (c.unit.kind === "passage" || c.unit.slotIds.length > 0);
-  return (hasText || hasImage)
-    && (c.unit.kind === "passage" || c.unit.slotIds.length > 0);
-}
-
 export type LayoutMode = "standalone" | "shared-material" | "cloze";
 
 /**
@@ -41,20 +32,45 @@ export function layoutModeOf(c: VmContentUnit): LayoutMode {
   return "standalone";
 }
 
+/** Number chips with prev/next: how one question is picked within a unit. */
+export function QuestionChips({ questions, active, numberOf, onSelect }: {
+  questions: VmContentUnit["questions"];
+  active: string | null;
+  /** Display number for a question chip (default: the paper's printed number). */
+  numberOf?: (q: VmContentUnit["questions"][number]) => string | number;
+  onSelect: (questionId: string) => void;
+}) {
+  const idx = questions.findIndex((q) => q.id === active);
+  return (
+    <nav aria-label="本篇题号" className="panel-question-nav">
+      <button type="button" aria-label="上一小题" disabled={idx <= 0}
+              onClick={() => onSelect(questions[idx - 1]!.id)}>
+        ‹
+      </button>
+      {questions.map((q) => (
+        <button key={q.id} type="button"
+                aria-current={q.id === active ? "true" : undefined}
+                onClick={() => onSelect(q.id)}>
+          {numberOf ? numberOf(q) : (q.printedNumber ?? q.position)}
+        </button>
+      ))}
+      <button type="button" aria-label="下一小题"
+              disabled={idx >= questions.length - 1}
+              onClick={() => onSelect(questions[idx + 1]!.id)}>
+        ›
+      </button>
+    </nav>
+  );
+}
+
 export function SharedMaterialLayout({ content, material, footer, children, numberOf,
-  focusRequest, adaptive, onActiveChange, initialActive, onNextMaterial,
-  pageScroll = true }: {
+  focusRequest, onActiveChange, initialActive, pageScroll = true }: {
   content: VmContentUnit;
   /** Display number for a question chip (default: the paper's printed number). */
   numberOf?: (q: VmContentUnit["questions"][number]) => string | number;
-  /** ADR-0023 (mock exam): split by material structure (text or image) and
-   * ALWAYS show one question at a time with a prev/next pager. */
-  adaptive?: boolean;
   /** Question to start on (restoring a material page the user left). */
   initialActive?: string | null;
-  /** Adaptive only: when set, the last question's "下一题" becomes "下一篇". */
-  onNextMaterial?: () => void;
-  /** The panel's active question changed (chip, slot, click, jump). */
+  /** The panel's active question changed (chip, slot, jump). */
   onActiveChange?: (questionId: string) => void;
   /** Programmatic activation (exam answer sheet jump): a new `n` re-focuses
    * the question and scrolls its slot into view, like clicking the chip. */
@@ -65,8 +81,8 @@ export function SharedMaterialLayout({ content, material, footer, children, numb
   footer: ReactNode;
   children: ReactNode; // the question list (<li data-question-id>)
 }) {
-  const mode = adaptive ? layoutModeOf(content) : null;
-  const split = adaptive ? mode !== "standalone" : usesSplitLayout(content);
+  const mode = layoutModeOf(content);
+  const split = mode !== "standalone";
   const imageOnly = split && !content.materials.some((m) => m.kind === "passage" && m.content);
   const multi = content.questions.length > 1;
   const root = useRef<HTMLDivElement>(null);
@@ -139,71 +155,17 @@ export function SharedMaterialLayout({ content, material, footer, children, numb
     const q = content.questions.find((x) => x.slotId === slotId);
     if (q) focusQuestion(q.id);
   };
-  // With every question visible, the one being worked on is the active one.
-  const onPanelInteract = (e: React.SyntheticEvent) => {
-    if (!adaptive) return;
-    const qid = (e.target as HTMLElement).closest?.("[data-question-id]")
-      ?.getAttribute("data-question-id");
-    if (qid && qid !== active) { setActive(qid); onActiveRef.current?.(qid); }
-  };
-
-  const activeIdx = content.questions.findIndex((q) => q.id === active);
-  const showNav = multi;
-  const lastQuestion = activeIdx >= content.questions.length - 1;
-  const cls = ["shared-material-layout"];
-  if (adaptive) cls.push("is-switch");
-  if (imageOnly) cls.push("is-image-material");
-
   return (
-    <div className={cls.join(" ")} ref={root} data-layout-mode={mode ?? undefined}>
+    <div className={`shared-material-layout${imageOnly ? " is-image-material" : ""}`}
+         ref={root} data-layout-mode={mode}>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className="shared-material-article" onClick={onArticleClick}>
         {material}
       </div>
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
-      <aside className="reading-question-panel" aria-label="答题面板"
-             onClickCapture={onPanelInteract} onFocusCapture={onPanelInteract}>
-        {showNav && adaptive ? (
-          <nav aria-label="题目切换" className="panel-pager">
-            <button type="button" disabled={activeIdx <= 0}
-                    onClick={() => gotoQuestion(content.questions[activeIdx - 1]!.id)}>
-              ‹ 上一题
-            </button>
-            <span className="panel-pager-label" aria-live="polite">
-              第 {(() => { const q = content.questions[activeIdx]; return q && numberOf ? numberOf(q) : (q?.printedNumber ?? activeIdx + 1); })()} 题
-              {" · "}{activeIdx + 1}/{content.questions.length}
-            </span>
-            {lastQuestion && onNextMaterial ? (
-              <button type="button" className="is-next-material" onClick={onNextMaterial}>
-                下一篇 ›
-              </button>
-            ) : (
-              <button type="button" disabled={lastQuestion}
-                      onClick={() => gotoQuestion(content.questions[activeIdx + 1]!.id)}>
-                下一题 ›
-              </button>
-            )}
-          </nav>
-        ) : null}
-        {showNav && !adaptive ? (
-          <nav aria-label="本篇题号" className="panel-question-nav">
-            <button type="button" aria-label="上一小题" disabled={activeIdx <= 0}
-                    onClick={() => gotoQuestion(content.questions[activeIdx - 1]!.id)}>
-              ‹
-            </button>
-            {content.questions.map((q) => (
-              <button key={q.id} type="button"
-                      aria-current={q.id === active ? "true" : undefined}
-                      onClick={() => gotoQuestion(q.id)}>
-                {numberOf ? numberOf(q) : (q.printedNumber ?? q.position)}
-              </button>
-            ))}
-            <button type="button" aria-label="下一小题"
-                    disabled={activeIdx >= content.questions.length - 1}
-                    onClick={() => gotoQuestion(content.questions[activeIdx + 1]!.id)}>
-              ›
-            </button>
-          </nav>
+      <aside className="reading-question-panel" aria-label="答题面板">
+        {multi ? (
+          <QuestionChips questions={content.questions} active={active}
+                         numberOf={numberOf} onSelect={gotoQuestion} />
         ) : null}
         <div className="panel-scroll">{children}</div>
         <div className="panel-footer">{footer}</div>

@@ -426,7 +426,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
               ? (qState.pendingOptionId ?? qState.optionId) : null;
             return (
               <li key={q.id} data-question-id={q.id} className="question-card card">
-                <fieldset className="question-fieldset" disabled={unitSubmitted || sessionEnded}>
+                <fieldset className="question-fieldset">
                   <legend>
                     {q.printedNumber ?? `第 ${q.position} 题`}
                     {qState?.status === "save_error" ? (
@@ -446,6 +446,7 @@ function StepPracticePage({ sessionId }: { sessionId: string }) {
                     label={`第 ${q.printedNumber ?? q.position} 题选项`}
                     options={q.options} slotIds={vm.slotIds}
                     selected={selected}
+                    disabled={unitSubmitted || sessionEnded}
                     result={feedback.data?.questions.find((x) => x.question_id === q.id)}
                     onSelect={(optionId) => manager.select(q.id, optionId)} />
                 </fieldset>

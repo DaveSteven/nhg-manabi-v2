@@ -314,8 +314,7 @@ export function ExamPhaseBody({ sessionId, state, phase, content, drafts,
 
         {shownUnits.map((u) => (
           <UnitBlock key={u.sessionUnitId} unit={u} noOf={noOf}
-                     onNextMaterial={paged && !lastUnit ? () => goUnit(1) : undefined}
-                     manager={manager} flags={flags} onFlag={toggleFlag}
+                       manager={manager} flags={flags} onFlag={toggleFlag}
                      onCurrent={onCurrent} current={current}
                      focusRequest={focusReq} sessionId={sessionId}
                      audioLive={audioLive} onAudio={onAudio} />
@@ -366,8 +365,7 @@ export function ExamPhaseBody({ sessionId, state, phase, content, drafts,
 }
 
 function UnitBlock({ unit, noOf, manager, flags, onFlag, onCurrent, current,
-  focusRequest, sessionId, audioLive, onAudio, onNextMaterial }: {
-  onNextMaterial?: () => void;
+  focusRequest, sessionId, audioLive, onAudio }: {
   sessionId: string;
   audioLive: Record<string, LiveAudio>;
   onAudio(id: string, next: LiveAudio): void;
@@ -407,9 +405,9 @@ function UnitBlock({ unit, noOf, manager, flags, onFlag, onCurrent, current,
                   <RichText value={question.prompt} slotIds={vm.unit.slotIds} />
                 </div>
               ) : null}
-              <QuestionImages images={question.images} zoom />
+              <QuestionImages images={question.images} />
               <div role="radiogroup" aria-label={`第 ${no} 题选项`}
-                   className={`exam-options${optionColumns(question.options, unit.split) === 2 ? " is-grid" : ""}`}>
+                   className={`exam-options${!unit.split && optionColumns(question.options) === 2 ? " is-grid" : ""}`}>
                 {question.options.map((o) => (
                   <label key={o.id} lang="ja"
                          className={`option-row${selected === o.id ? " option-selected" : ""}`}>
@@ -449,11 +447,11 @@ function UnitBlock({ unit, noOf, manager, flags, onFlag, onCurrent, current,
     return (
       <div className="exam-unit" data-unit-id={vm.unit.id}>
         {audioNote}
-        <SharedMaterialLayout content={vm} focusRequest={focusRequest} adaptive
+        <SharedMaterialLayout content={vm} focusRequest={focusRequest}
           numberOf={(q) => noOf.get(q.id) ?? q.position}
-          initialActive={current} onNextMaterial={onNextMaterial}
+          initialActive={current}
           onActiveChange={onCurrent}
-          material={<MaterialDisplay unit={vm.unit} materials={vm.materials} imageZoom />}
+          material={<MaterialDisplay unit={vm.unit} materials={vm.materials} />}
           footer={null}>
           {list}
         </SharedMaterialLayout>
@@ -464,7 +462,7 @@ function UnitBlock({ unit, noOf, manager, flags, onFlag, onCurrent, current,
   return (
     <div className="exam-unit" data-unit-id={vm.unit.id}>
       {audioNote}
-      {hasMaterial ? <MaterialDisplay unit={vm.unit} materials={vm.materials} imageZoom /> : null}
+      {hasMaterial ? <MaterialDisplay unit={vm.unit} materials={vm.materials} /> : null}
       {list}
     </div>
   );

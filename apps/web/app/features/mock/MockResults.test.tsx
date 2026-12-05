@@ -205,14 +205,15 @@ describe("模考成绩页", () => {
     );
     mount();
     expect(await screen.findByText("解析 q4")).toBeInTheDocument();
-    // as in the exam: the unit's own pager replaces the list pager
-    expect(screen.queryByRole("navigation", { name: "题目翻页" })).not.toBeInTheDocument();
-    const pager = () => screen.getByRole("navigation", { name: "题目切换" });
-    await userEvent.click(within(pager()).getByRole("button", { name: /下一题/ }));
+    // as in the exam: the unit's number chips, which the filter cannot hide
+    const chips = () => screen.getByRole("navigation", { name: "本篇题号" });
+    await userEvent.click(within(chips()).getByRole("button", { name: "下一小题" }));
     expect(await screen.findByText("解析 q5")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /全部 2/ })).toBeChecked();
-    await userEvent.click(within(pager()).getByRole("button", { name: /上一题/ }));
+    await userEvent.click(within(chips()).getByRole("button", { name: "上一小题" }));
     expect(await screen.findByText("解析 q4")).toBeInTheDocument();
+    // same bottom pager as the topic review
+    expect(screen.getByRole("navigation", { name: "题目翻页" })).toBeInTheDocument();
   });
 
   it("links back to the exam and to history", async () => {

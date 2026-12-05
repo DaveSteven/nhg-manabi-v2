@@ -30,15 +30,11 @@ describe("option columns (ADR-0021)", () => {
     expect(richTextLength(rt("八才さん"))).toBe(4);
     expect(richTextLength(null)).toBe(0);
   });
-  it("2×2 only when every option is short for its width", () => {
+  it("2×2 only when every option is short for a full-width card", () => {
     const names = ["八才さん", "中村さん", "マットさん", "西田さん"].map((t) => ({ content: rt(t) }));
-    expect(optionColumns(names, true)).toBe(2);
+    expect(optionColumns(names)).toBe(2);
     const reading = ["気持ちや考えを伝えるときに使える言葉をたくさん知っていたほうがいい。", "短い"]
       .map((t) => ({ content: rt(t) }));
-    expect(optionColumns(reading, true)).toBe(1);
-    expect(optionColumns(reading, false)).toBe(1);
-    const mid = ["十六文字くらいの選択肢の文です", "短い"].map((t) => ({ content: rt(t) }));
-    expect(optionColumns(mid, true)).toBe(1);   // too long for a panel cell
-    expect(optionColumns(mid, false)).toBe(2);  // fine in a full-width card
+    expect(optionColumns(reading)).toBe(1);
   });
 });

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "../../test/mocks/server";
@@ -221,15 +221,15 @@ describe("Exam Mode", () => {
     });
   };
 
-  it("layout follows the material, not the type name; always one question at a time", async () => {
+  it("layout follows the material, not the type name; single question has no number chips", async () => {
     const layouts = await renderUnits([mkPassage("reading_short_set", "ua", 1)]);
     for (const l of layouts) {
       expect(l).toHaveAttribute("data-layout-mode", "shared-material");
-      expect(l.querySelector(".panel-pager")).toBeNull();            // single question: no pager
+      expect(l.querySelector(".panel-question-nav")).toBeNull();
     }
   });
 
-  it("shows one material per page; multi-question units page questions then materials", async () => {
+  it("shows one material per page; questions switch by the number chips, as in practice", async () => {
     authStore.setSession("tok", USER);
     setup();
     const units = [mkPassage("reading_long", "ub", 2), mkPassage("reading_long", "uc", 1)];
@@ -241,15 +241,15 @@ describe("Exam Mode", () => {
     await waitFor(() => expect(document.querySelectorAll(".shared-material-layout")).toHaveLength(1));
     const layout = document.querySelector(".shared-material-layout") as HTMLElement;
     expect(layout.closest(".exam-unit")).toHaveAttribute("data-unit-id", "ub");
-    const pager = within(layout).getByRole("navigation", { name: "题目切换" });
-    expect(pager).toHaveTextContent("第 1 题 · 1/2");
-    expect(within(pager).getByRole("button", { name: /上一题/ })).toBeDisabled();
+    const chips = within(layout).getByRole("navigation", { name: "本篇题号" });
+    expect(within(chips).getByRole("button", { name: "1" })).toHaveAttribute("aria-current", "true");
+    expect(within(chips).getByRole("button", { name: "上一小题" })).toBeDisabled();
     await user.click(within(layout).getByRole("radio", { name: "ub-q1-a 选项" }));
-    await user.click(within(pager).getByRole("button", { name: /下一题/ }));
+    await user.click(within(chips).getByRole("button", { name: "2" }));
     expect(document.querySelector('[data-question-id="ub-q2"]')).toHaveClass("is-active-question");
-    expect(pager).toHaveTextContent("第 2 题 · 2/2");
-    // last question: next becomes 下一篇
-    await user.click(within(pager).getByRole("button", { name: /下一篇/ }));
+    expect(within(chips).getByRole("button", { name: "下一小题" })).toBeDisabled();
+    // materials change with the page's own bottom navigation
+    await user.click(screen.getByRole("button", { name: "下一篇" }));
     await waitFor(() => expect(document.querySelector(".exam-unit")).toHaveAttribute("data-unit-id", "uc"));
     // back: earlier answer and question are restored
     await user.click(screen.getByRole("button", { name: "上一篇" }));
@@ -289,11 +289,15 @@ describe("Exam Mode", () => {
     expect(screen.queryByRole("dialog", { name: "查看大图" })).not.toBeInTheDocument();
   });
 
-  it("short options use a 2×2 grid; long reading options one per row", async () => {
+  it("short options use a 2×2 grid; shared-material options one per row", async () => {
     const longOpt = "伝えたい内容に応じて、異なる種類の言葉を使い分けたほうがいい。";
     const u = mkPassage("reading_short", "ud", 1);
     u.questions[0]!.options = u.questions[0]!.options.map((o) => ({ ...o, content: rt(longOpt) }));
+    const short = mkPassage("reading_short", "ue", 1);
     await renderUnits([u]);
+    expect(document.querySelector(".exam-options")).not.toHaveClass("is-grid");
+    cleanup();
+    await renderUnits([short]);   // short options, but in a panel
     expect(document.querySelector(".exam-options")).not.toHaveClass("is-grid");
   });
 

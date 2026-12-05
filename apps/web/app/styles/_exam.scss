@@ -109,8 +109,8 @@
   .question-fieldset legend { padding-bottom: 8px; padding-right: 130px; }
   .question-fieldset > div[lang] { margin-bottom: 10px; }
 }
-/* ADR-0021: one option per row by default; 2×2 only when every option is
-   short for the width it gets (decided in mockModel.optionColumns) */
+/* ADR-0021: one option per row by default; 2×2 only for full-width cards
+   whose options are all short (decided in mockModel.optionColumns) */
 .exam-options { display: grid; gap: 8px; &.is-grid { @media (min-width: 900px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } } }
 .exam-flag {
   appearance: none;
@@ -230,43 +230,6 @@
   p { margin: 0; }
 }
 
-/* ADR-0021 / ADR-0023 shared-material layout (mock exam and its review). One material per
-   page; the panel stays sticky inside its unit and shows ONE question at a
-   time with a prev/next pager. */
-.exam-shell .shared-material-layout,
-.mock-review .shared-material-layout.is-switch {
-  @media (min-width: 1024px) {
-    grid-template-columns: minmax(0, 58fr) minmax(340px, 42fr);
-    &.is-image-material { grid-template-columns: minmax(0, 62fr) minmax(320px, 38fr); }
-  }
-  .panel-footer:empty { display: none; }
-  /* A/B materials read one after another inside the material column */
-  .shared-material-article .material-comparison { flex-direction: column; }
-  .shared-material-article .material-image { max-width: none; }
-}
-
-.exam-shell .shared-material-layout,
-.mock-review {
-  .panel-pager {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: var(--space-2); margin-bottom: var(--space-3); flex: none;
-    button {
-      min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill);
-      border: 1px solid var(--color-border); background: var(--color-surface);
-      cursor: pointer; font: inherit;
-      &:disabled { opacity: 0.4; cursor: default; }
-      &.is-next-material {
-        border-color: var(--color-primary); background: var(--color-primary-soft);
-        color: var(--color-primary-hover);
-      }
-    }
-    .panel-pager-label {
-      font-variant-numeric: tabular-nums; color: var(--color-text-secondary);
-      font-size: var(--text-aux); text-align: center;
-    }
-  }
-}
-
 /* zoomable image material: the whole image is the button */
 .material-image.is-zoomable {
   .material-image-zoom {
@@ -280,7 +243,7 @@
   }
 }
 
-/* image viewer sits BELOW the exam bar so the countdown is never covered */
+/* in-page image viewer (practice, mock exam and reviews) */
 .image-viewer {
   position: fixed; left: 0; right: 0; bottom: 0; top: 0;
   z-index: 60; display: flex; flex-direction: column;

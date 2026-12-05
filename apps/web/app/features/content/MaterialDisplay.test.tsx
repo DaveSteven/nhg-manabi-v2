@@ -52,7 +52,9 @@ describe("MaterialDisplay", () => {
     renderWithQuery(<MaterialDisplay unit={unit} materials={[image]} />);
     const img = screen.getByRole("img", { name: /题目图片/ });
     expect(img).toHaveAttribute("src", "/api/releases/r-1/assets/as-img");
-    expect(img.closest("a")).toHaveAttribute("href", "/api/releases/r-1/assets/as-img");
+    // enlarges in the page; never a link that leaves it
+    expect(img.closest("button")).toHaveAccessibleName("放大查看图片");
+    expect(img.closest("a")).toBeNull();
     expect(document.querySelector("[data-asset-id='as-img']")).toBeInTheDocument();
   });
 

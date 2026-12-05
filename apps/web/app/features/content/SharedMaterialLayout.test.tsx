@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { layoutModeOf, SharedMaterialLayout, usesSplitLayout } from "./SharedMaterialLayout";
+import { layoutModeOf, SharedMaterialLayout } from "./SharedMaterialLayout";
 import type { VmContentUnit } from "./viewModel";
 
 const mk = (kind: string, slotIds: string[], withText = true): VmContentUnit => ({
@@ -15,18 +15,6 @@ const mk = (kind: string, slotIds: string[], withText = true): VmContentUnit => 
 });
 
 describe("SharedMaterialLayout", () => {
-  it("splits only for passage units or units with slots that have article text", () => {
-    expect(usesSplitLayout(mk("passage", []))).toBe(true);
-    expect(usesSplitLayout(mk("cloze", ["s1", "s2"]))).toBe(true);
-    expect(usesSplitLayout(mk("single", []))).toBe(false);
-    expect(usesSplitLayout(mk("passage", [], false))).toBe(false);
-    // image-only shared material (情報検索) also splits; listening does not
-    const img = (kind: string) => ({ id: kind, kind, role: "illustration", language: null,
-      content: null, imageAssetId: "a", imageUrl: "/a.png", audio: null });
-    expect(usesSplitLayout({ ...mk("passage", [], false), materials: [img("image")] })).toBe(true);
-    expect(usesSplitLayout({ ...mk("passage", [], false), materials: [img("audio"), img("image")] })).toBe(false);
-  });
-
   it("layoutModeOf: decided by material structure (ADR-0021)", () => {
     const img = (kind: string) => ({ id: kind, kind, role: "primary", language: null,
       content: null, imageAssetId: "a", imageUrl: "/a.png", audio: null });
@@ -41,7 +29,7 @@ describe("SharedMaterialLayout", () => {
   });
 
   it("non-split: no panel, questions render in order", () => {
-    render(<SharedMaterialLayout content={mk("single", [])} material={<p>m</p>} footer={<p>f</p>}>
+    render(<SharedMaterialLayout content={mk("single", [], false)} material={<p>m</p>} footer={<p>f</p>}>
       <ol><li>Q</li></ol></SharedMaterialLayout>);
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     expect(screen.getByText("f")).toBeInTheDocument();
